@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPP Ad Intelligence v2 — War Room</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0c0f; --surface:#111318; --card:#161a21; --border:#1f2530;
+  --accent:#00d4ff; --accent2:#ff6b35; --accent3:#39ff14;
+  --warn:#ffaa00; --danger:#ff3b3b; --text:#e8edf5; --muted:#6b7585;
+  --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans',sans-serif; --display:'Bebas Neue',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;}
+
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;}
+.logo{font-family:var(--display);font-size:22px;letter-spacing:3px;color:var(--accent);}
+.logo span{color:var(--text);}
+.header-right{display:flex;align-items:center;gap:16px;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent3);box-shadow:0 0 8px var(--accent3);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.last-run{font-family:var(--mono);font-size:11px;color:var(--muted);}
+
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:0;overflow-x:auto;}
+.tab{padding:12px 18px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+.main{padding:24px;max-width:1400px;margin:0 auto;}
+.panel{display:none;}
+.panel.active{display:block;}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent-color,var(--accent));}
+.kpi-label{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.kpi-value{font-family:var(--display);font-size:30px;letter-spacing:1px;color:var(--text);line-height:1;}
+.kpi-sub{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px;}
+.kpi-delta{font-family:var(--mono);font-size:11px;font-weight:600;margin-top:4px;}
+.up{color:var(--accent3);} .down{color:var(--danger);} .neutral{color:var(--warn);}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;}
+@media(max-width:900px){.two-col,.three-col{grid-template-columns:1fr;}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:16px;}
+.card:last-child{margin-bottom:0;}
+.card-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.card-title{font-family:var(--mono);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--accent);}
+.card-body{padding:16px;}
+
+table{width:100%;border-collapse:collapse;}
+th{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);}
+td{padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.mono{font-family:var(--mono);}
+
+.btn{padding:8px 18px;border-radius:4px;border:none;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-primary:hover{background:#00b8e0;}
+.btn-primary:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.btn-secondary{background:var(--border);color:var(--text);}
+.btn-secondary:hover{background:#2a3040;}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.btn-ghost:hover{border-color:var(--text);color:var(--text);}
+.btn-green{background:var(--accent3);color:#000;}
+.btn-sm{padding:5px 12px;font-size:10px;}
+
+.field-group{margin-bottom:14px;}
+.field-group label{display:block;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:5px;}
+.field-group input,.field-group select,.field-group textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:12px;padding:8px 12px;transition:border-color .2s;resize:vertical;}
+.field-group input:focus,.field-group select:focus,.field-group textarea:focus{outline:none;border-color:var(--accent);}
+.field-group textarea{min-height:72px;}
+.help{font-size:11px;color:var(--muted);margin-top:4px;}
+
+.tag{display:inline-block;padding:2px 7px;border-radius:3px;font-family:var(--mono);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.tag-green{background:rgba(57,255,20,.12);color:#39ff14;}
+.tag-red{background:rgba(255,59,59,.12);color:#ff3b3b;}
+.tag-blue{background:rgba(0,212,255,.12);color:#00d4ff;}
+.tag-orange{background:rgba(255,107,53,.12);color:#ff6b35;}
+.tag-purple{background:rgba(170,0,255,.12);color:#bb44ff;}
+.tag-yellow{background:rgba(255,170,0,.12);color:#ffaa00;}
+.tag-yellow{background:rgba(255,170,0,.12);color:#ffaa00;}
+.tag-new{background:rgba(57,255,20,.2);color:#39ff14;border:1px solid rgba(57,255,20,.4);animation:newpulse 2s ease infinite;}
+@keyframes newpulse{0%,100%{box-shadow:none}50%{box-shadow:0 0 8px rgba(57,255,20,.4)}}
+
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.log-box{background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:12px;font-family:var(--mono);font-size:11px;line-height:1.8;max-height:220px;overflow-y:auto;color:var(--muted);}
+.log-ok{color:var(--accent3);} .log-warn{color:var(--warn);} .log-err{color:var(--danger);} .log-info{color:var(--accent);}
+
+.section-title{font-family:var(--display);font-size:18px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:16px;margin-top:8px;display:flex;align-items:center;gap:12px;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.pos-slot{width:22px;height:22px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;font-weight:600;margin-right:2px;}
+.pos-you{background:rgba(57,255,20,.3);color:#39ff14;border:1px solid #39ff14;}
+.pos-comp{background:rgba(255,107,53,.15);color:#ff6b35;}
+.pos-new{background:rgba(170,0,255,.2);color:#bb44ff;border:1px solid rgba(170,0,255,.4);}
+.pos-empty{background:var(--border);color:var(--muted);}
+
+.alert-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);}
+.alert-item:last-child{border-bottom:none;}
+.alert-icon{width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.alert-warn{background:rgba(255,170,0,.15);}
+.alert-danger{background:rgba(255,59,59,.15);}
+.alert-good{background:rgba(57,255,20,.15);}
+.alert-info{background:rgba(0,212,255,.15);}
+.alert-text{font-size:13px;line-height:1.5;}
+.alert-time{font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+/* AD COPY CARDS */
+.ad-copy-card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px;margin-bottom:10px;position:relative;}
+.ad-copy-card:hover{border-color:var(--accent);}
+.ad-copy-source{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+.ad-copy-headline{font-size:15px;font-weight:600;color:var(--accent);margin-bottom:4px;}
+.ad-copy-url{font-family:var(--mono);font-size:11px;color:var(--accent3);margin-bottom:6px;}
+.ad-copy-desc{font-size:12px;color:var(--text);line-height:1.5;}
+
+/* GENERATED AD CARD */
+.gen-ad-card{background:var(--bg);border:1px solid var(--accent);border-radius:6px;padding:16px;margin-bottom:12px;}
+.gen-ad-headline{font-size:16px;font-weight:600;color:var(--accent);margin-bottom:6px;}
+.gen-ad-desc{font-size:13px;color:var(--text);line-height:1.6;margin-bottom:10px;}
+.gen-ad-kws{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.gen-ad-kw{background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);color:var(--accent);font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;}
+
+/* GOOGLE ADS CONNECT */
+.connect-box{background:linear-gradient(135deg,rgba(0,212,255,.05),rgba(57,255,20,.05));border:1px solid var(--accent);border-radius:8px;padding:20px;margin-bottom:20px;}
+.connect-status{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.connect-dot{width:10px;height:10px;border-radius:50%;}
+.dot-connected{background:var(--accent3);box-shadow:0 0 8px var(--accent3);}
+.dot-disconnected{background:var(--muted);}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px;}
+.metric-box{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:12px;}
+.metric-val{font-family:var(--display);font-size:24px;color:var(--text);}
+.metric-label{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+
+/* COMPETITOR DISCOVERY TABLE */
+.comp-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.comp-row:last-child{border-bottom:none;}
+.comp-name{font-size:13px;font-weight:500;flex:1;}
+.comp-seen{font-family:var(--mono);font-size:11px;color:var(--muted);width:80px;}
+.comp-cities{font-family:var(--mono);font-size:10px;color:var(--muted);flex:1;}
+.comp-bar-wrap{width:80px;background:var(--border);height:4px;border-radius:2px;}
+.comp-bar-fill{height:4px;border-radius:2px;background:var(--accent2);}
+
+.cpl-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.cpl-label{font-family:var(--mono);font-size:11px;color:var(--muted);width:130px;}
+.cpl-bar-wrap{flex:1;background:var(--border);border-radius:2px;height:5px;}
+.cpl-bar-fill{height:5px;border-radius:2px;background:var(--accent);transition:width .8s ease;}
+.cpl-val{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text);width:55px;text-align:right;}
+
+.opp-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);}
+.opp-row:last-child{border-bottom:none;}
+.opp-score-wrap{flex:1;background:var(--border);height:4px;border-radius:2px;}
+.opp-score-fill{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent3));}
+
+.quality-score{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:4px;font-family:var(--mono);font-size:11px;font-weight:600;}
+.qs-good{background:rgba(57,255,20,.2);color:#39ff14;}
+.qs-mid{background:rgba(255,170,0,.2);color:#ffaa00;}
+.qs-bad{background:rgba(255,59,59,.2);color:#ff3b3b;}
+
+#save-indicator{font-family:var(--mono);font-size:11px;color:var(--accent3);opacity:0;transition:opacity .3s;}
+#save-indicator.show{opacity:1;}
+
+.copy-btn{background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.2);color:var(--accent);font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;cursor:pointer;transition:all .2s;}
+.copy-btn:hover{background:rgba(0,212,255,.2);}
+.copy-btn.copied{background:rgba(57,255,20,.15);border-color:rgba(57,255,20,.3);color:var(--accent3);}
+
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:700px){.settings-grid{grid-template-columns:1fr;}}
+
+.scan-bar{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:14px 18px;display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+.scan-bar label{font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.scan-bar select{background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11px;padding:7px 10px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">MPP <span>// AD INTELLIGENCE <small style="font-size:14px;letter-spacing:1px;color:var(--muted)">v2</small></span></div>
+  <div class="header-right">
+    <div class="status-dot"></div>
+    <div class="last-run" id="last-run-label">Last scan: never</div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="tab active" onclick="showTab('dashboard',this)">Dashboard</div>
+  <div class="tab" onclick="showTab('scan',this)">Live Scan</div>
+  <div class="tab" onclick="showTab('territory',this)">🟢 Open Territory</div>
+  <div class="tab" onclick="showTab('competitors',this)">Competitors</div>
+  <div class="tab" onclick="showTab('adcopy',this)">Ad Copy</div>
+  <div class="tab" onclick="showTab('generator',this)">Ad Generator</div>
+  <div class="tab" onclick="showTab('keywords',this)">Keywords</div>
+  <div class="tab" onclick="showTab('reviews',this)">Reviews</div>
+  <div class="tab" onclick="showTab('googleads',this)">Google Ads</div>
+  <div class="tab" onclick="showTab('report',this)">Weekly Report</div>
+  <div class="tab" onclick="showTab('settings',this)">Settings</div>
+</div>
+
+<div class="main">
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="panel active" id="panel-dashboard">
+  <div class="kpi-grid">
+    <div class="kpi" style="--accent-color:var(--accent3)">
+      <div class="kpi-label">Your Avg Position</div>
+      <div class="kpi-value" id="kpi-pos">—</div>
+      <div class="kpi-sub">Across all searches</div>
+      <div class="kpi-delta" id="kpi-pos-delta"></div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--accent)">
+      <div class="kpi-label">Impression Share</div>
+      <div class="kpi-value" id="kpi-imp">—</div>
+      <div class="kpi-sub">Est. vs all competitors</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--warn)">
+      <div class="kpi-label">Avg CPL</div>
+      <div class="kpi-value" id="kpi-cpl">—</div>
+      <div class="kpi-sub">Cost per lead (manual)</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--accent2)">
+      <div class="kpi-label">Opportunities</div>
+      <div class="kpi-value" id="kpi-opp">—</div>
+      <div class="kpi-sub">Low-comp gaps</div>
+    </div>
+    <div class="kpi" style="--accent-color:var(--danger)">
+      <div class="kpi-label">Wasted Keywords</div>
+      <div class="kpi-value" id="kpi-waste">—</div>
+      <div class="kpi-sub">Spend, 0 conversions</div>
+    </div>
+    <div class="kpi" style="--accent-color:#bb44ff">
+      <div class="kpi-label">New Competitors</div>
+      <div class="kpi-value" id="kpi-new-comp">0</div>
+      <div class="kpi-sub">Auto-detected</div>
+    </div>
+  </div>
+
+  <div class="section-title">Position Map</div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Ad Positions — Last Scan</span>
+      <span class="tag tag-blue" id="scan-date-label">No data yet</span>
+    </div>
+    <div class="card-body" id="position-table-wrap">
+      <div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:36px 0;">Run a scan to populate. Hit the Scan tab → Demo Run to see it now.</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><span class="card-title">CPL by Service</span></div>
+      <div class="card-body" id="cpl-bars"><div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Enter CPL data in Settings.</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Alerts & Insights</span></div>
+      <div class="card-body" id="alert-feed"><div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:24px 0;">Run a scan to generate alerts.</div></div>
+    </div>
+  </div>
+
+  <div class="section-title">Top Opportunities</div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Low-Competition Gaps</span></div>
+    <div class="card-body" id="opp-list"><div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:24px 0;">Run a scan to find gaps.</div></div>
+  </div>
+</div>
+
+<!-- ══════════ SCAN ══════════ -->
+<div class="panel" id="panel-scan">
+  <div class="card">
+    <div class="card-header"><span class="card-title">SerpApi Key</span></div>
+    <div class="card-body">
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+        <div class="field-group" style="margin-bottom:0;flex:1;min-width:260px;">
+          <label>API Key</label>
+          <input type="password" id="serpapi-key" placeholder="Paste from serpapi.com" />
+        </div>
+        <button class="btn btn-secondary" onclick="testApiKey()">Test Key</button>
+        <span id="api-status" style="font-family:var(--mono);font-size:11px;color:var(--muted);align-self:center;"></span>
+      </div>
+      <div class="help" style="margin-top:8px;">serpapi.com Basic plan ~$50/mo. Each full scan uses ~200 searches. Run weekly.</div>
+    </div>
+  </div>
+
+  <div class="scan-bar">
+    <div>
+      <label>Mode</label>
+      <select id="scan-mode" onchange="toggleSpot()">
+        <option value="full">Full Scan (all cities + services)</option>
+        <option value="tier1">Tier 1 Cities Only</option>
+        <option value="spot">Spot Check</option>
+        <option value="demo">Demo Mode</option>
+      </select>
+    </div>
+    <div id="spot-options" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;">
+      <label>City:</label>
+      <select id="spot-city"></select>
+      <label>Service:</label>
+      <select id="spot-service"></select>
+    </div>
+    <button class="btn btn-primary" id="scan-btn" onclick="runScan()">▶ Run Scan</button>
+    <button class="btn btn-secondary" onclick="runDemoScan()">Demo Run</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Scan Log</span>
+      <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button>
+    </div>
+    <div class="card-body">
+      <div class="log-box" id="scan-log">Ready. Press Demo Run to test with no API key.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <div class="card-header"><span class="card-title">Raw Results</span></div>
+    <div class="card-body">
+      <div id="raw-results" style="color:var(--muted);font-family:var(--mono);font-size:12px;">Results appear after scan.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ COMPETITORS ══════════ -->
+<div class="panel" id="panel-competitors">
+  <div class="section-title">Auto-Discovered Competitors</div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">All Companies Detected in Ads</span>
+      <span class="help" style="font-size:10px;">Auto-detected from scan — no manual entry needed</span>
+    </div>
+    <div class="card-body" id="comp-discovery-list">
+      <div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:36px 0;">
+        Run a scan to auto-discover all companies bidding in your area.<br><br>
+        <span style="color:var(--accent);">New companies will be flagged automatically.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Competitor Ad Copy</div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">What They're Running</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <select id="comp-filter" style="background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11px;padding:5px 9px;" onchange="renderCompetitorAdCopy()">
+          <option value="all">All Competitors</option>
+        </select>
+        <select id="service-filter" style="background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11px;padding:5px 9px;" onchange="renderCompetitorAdCopy()">
+          <option value="all">All Services</option>
+        </select>
+      </div>
+    </div>
+    <div class="card-body" id="comp-ad-copy-list">
+      <div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:36px 0;">Competitor ad copy will appear here after a scan.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ AD COPY (your ads) ══════════ -->
+<div class="panel" id="panel-adcopy">
+  <div class="section-title">Your Ad Copy Library</div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Saved Ads</span>
+      <button class="btn btn-secondary btn-sm" onclick="showAddAdForm()">+ Add Manual Ad</button>
+    </div>
+    <div class="card-body" id="your-ad-library">
+      <div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:24px 0;">Use the Ad Generator to create ads. They'll be saved here.</div>
+    </div>
+  </div>
+  <div class="card" id="add-ad-form-card" style="display:none;">
+    <div class="card-header"><span class="card-title">Add Ad Manually</span></div>
+    <div class="card-body">
+      <div class="field-group"><label>Headline 1 (30 chars max)</label><input type="text" id="man-h1" maxlength="30" placeholder="Water Heater Experts SLO" /></div>
+      <div class="field-group"><label>Headline 2 (30 chars max)</label><input type="text" id="man-h2" maxlength="30" placeholder="Same-Day Installation" /></div>
+      <div class="field-group"><label>Headline 3 (30 chars max)</label><input type="text" id="man-h3" maxlength="30" placeholder="Call for Free Estimate" /></div>
+      <div class="field-group"><label>Description (90 chars max)</label><textarea id="man-desc" maxlength="90" placeholder="Licensed plumbers. Trusted in SLO County. Water heaters, drains, tankless. Call now!"></textarea></div>
+      <div class="field-group"><label>Service</label><select id="man-svc"></select></div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-primary" onclick="saveManualAd()">Save Ad</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('add-ad-form-card').style.display='none'">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ AD GENERATOR ══════════ -->
+<div class="panel" id="panel-generator">
+  <div class="section-title">AI Ad Generator</div>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Generate New Ads</span></div>
+        <div class="card-body">
+          <div class="field-group">
+            <label>Service to Target</label>
+            <select id="gen-service"></select>
+          </div>
+          <div class="field-group">
+            <label>Target City / Area</label>
+            <select id="gen-city"></select>
+          </div>
+          <div class="field-group">
+            <label>Tone / Angle</label>
+            <select id="gen-tone">
+              <option value="urgency">Urgency (same-day, emergency)</option>
+              <option value="trust">Trust & experience (licensed, local)</option>
+              <option value="price">Price / value (free estimate, best price)</option>
+              <option value="quality">Quality (expert, premium, guaranteed)</option>
+              <option value="local">Hyper-local (city name heavy)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Competitor to Beat (optional)</label>
+            <select id="gen-comp">
+              <option value="">None — just write great copy</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Your Unique Selling Points</label>
+            <textarea id="gen-usp" placeholder="Licensed & insured, same-day service, 10+ years in SLO, upfront pricing, no surprise fees..."></textarea>
+          </div>
+          <button class="btn btn-primary" id="gen-btn" onclick="generateAds()" style="width:100%;">✦ Generate Ads with AI</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-header"><span class="card-title">Keyword Generator</span></div>
+        <div class="card-body">
+          <div class="field-group">
+            <label>Service</label>
+            <select id="kw-gen-service"></select>
+          </div>
+          <div class="field-group">
+            <label>Cities to include</label>
+            <select id="kw-gen-tier">
+              <option value="tier1">Tier 1 only</option>
+              <option value="both">Tier 1 + Tier 2</option>
+              <option value="single">Single city</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Match Type Focus</label>
+            <select id="kw-match">
+              <option value="broad_exact">Broad + Exact</option>
+              <option value="exact">Exact only</option>
+              <option value="phrase">Phrase match</option>
+              <option value="all">All types</option>
+            </select>
+          </div>
+          <button class="btn btn-secondary" onclick="generateKeywords()" style="width:100%;">Generate Keywords</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="height:fit-content;">
+        <div class="card-header">
+          <span class="card-title">Generated Output</span>
+          <button class="btn btn-ghost btn-sm" onclick="clearGenOutput()">Clear</button>
+        </div>
+        <div class="card-body" id="gen-output">
+          <div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:40px 0;">
+            Configure options on the left and press Generate.<br><br>
+            <span style="color:var(--accent);">AI will write headlines, descriptions,<br>and keywords — ready to copy into Google Ads.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ KEYWORDS ══════════ -->
+<div class="panel" id="panel-keywords">
+  <div class="section-title">Keyword Performance</div>
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Keyword Tracker</span>
+      <button class="btn btn-secondary btn-sm" onclick="addKeywordRow()">+ Add Row</button>
+    </div>
+    <div class="card-body" style="padding:0;overflow-x:auto;">
+      <table>
+        <thead><tr>
+          <th>Keyword</th><th>Service</th><th>Priority</th><th>Revenue</th><th>Searches/mo</th>
+          <th>Est. CPC</th><th>Conversions</th><th>Spend</th><th>QS</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody id="keyword-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 16px;display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px;">
+    <span style="font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;align-self:center;">Revenue tier:</span>
+    <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent3);">$$$$ Highest ticket ($2K+) — repiping, trenchless sewer, ADU</span>
+    <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--warn);">$$$ High ticket ($500–2K) — tankless, softener, gas line, remodel</span>
+    <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent);">$$ Mid ticket ($150–500) — water heater, sewer repair, leak</span>
+    <span style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--muted);">$ Entry ($50–150) — drain cleaning, backflow</span>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Wasted Spend</span></div>
+      <div class="card-body" id="wasted-list"><div style="color:var(--muted);font-family:var(--mono);font-size:12px;">No wasted spend detected.</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Low Quality Score (QS &lt; 5)</span></div>
+      <div class="card-body" id="low-qs-list"><div style="color:var(--muted);font-family:var(--mono);font-size:12px;">All quality scores OK.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ GOOGLE ADS CONNECT ══════════ -->
+<div class="panel" id="panel-googleads">
+  <div class="section-title">Google Ads Integration</div>
+
+  <div class="connect-box">
+    <div class="connect-status">
+      <div class="connect-dot dot-disconnected" id="gads-dot"></div>
+      <span style="font-family:var(--mono);font-size:13px;" id="gads-status-text">Not connected</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">Connect your Google Ads account to pull live campaign data — impressions, spend, CPL, auction insights, and quality scores — directly into this dashboard.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="connectGoogleAds()">Connect Google Ads</button>
+      <button class="btn btn-secondary" onclick="loadDemoGadsData()">Load Demo Data</button>
+    </div>
+  </div>
+
+  <div id="gads-data-area" style="display:none;">
+    <div class="metric-grid" style="margin-bottom:20px;">
+      <div class="metric-box"><div class="metric-label">This Month Spend</div><div class="metric-val" id="gads-spend">—</div></div>
+      <div class="metric-box"><div class="metric-label">Impressions</div><div class="metric-val" id="gads-imp">—</div></div>
+      <div class="metric-box"><div class="metric-label">Clicks</div><div class="metric-val" id="gads-clicks">—</div></div>
+      <div class="metric-box"><div class="metric-label">Conversions</div><div class="metric-val" id="gads-conv">—</div></div>
+      <div class="metric-box"><div class="metric-label">Avg CPL</div><div class="metric-val" id="gads-cpl">—</div></div>
+      <div class="metric-box"><div class="metric-label">Avg CPC</div><div class="metric-val" id="gads-cpc">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Campaign Performance</span></div>
+      <div class="card-body" style="padding:0;overflow-x:auto;">
+        <table>
+          <thead><tr><th>Campaign</th><th>Spend</th><th>Impressions</th><th>Clicks</th><th>Conversions</th><th>CPL</th><th>CTR</th><th>Avg CPC</th></tr></thead>
+          <tbody id="gads-campaigns"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header"><span class="card-title">Auction Insights — Competitor Impression Share</span></div>
+      <div class="card-body" id="auction-insights"><div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Connect Google Ads to see competitor auction data.</div></div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="card-header">
+        <span class="card-title">Top Keywords from Google Ads</span>
+        <button class="btn btn-secondary btn-sm" onclick="importGadsKeywords()">Import to Keyword Tracker</button>
+      </div>
+      <div class="card-body" style="padding:0;overflow-x:auto;">
+        <table>
+          <thead><tr><th>Keyword</th><th>Match Type</th><th>Impressions</th><th>Clicks</th><th>Spend</th><th>Conv</th><th>CPL</th><th>QS</th></tr></thead>
+          <tbody id="gads-keywords"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <div class="card-header"><span class="card-title">How to Connect Google Ads API</span></div>
+    <div class="card-body">
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">The Google Ads API requires OAuth authentication which can't run directly in Safari. Here are your two options:</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:16px;">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">Option A — Google Ads Scripts (Free)</div>
+          <ol style="color:var(--text);font-size:13px;line-height:2;padding-left:18px;">
+            <li>In Google Ads → Tools → Scripts</li>
+            <li>Create new script</li>
+            <li>Paste the script I generate below</li>
+            <li>Schedule it to run weekly</li>
+            <li>It emails you a CSV you paste here</li>
+          </ol>
+          <button class="btn btn-secondary btn-sm" style="margin-top:12px;" onclick="generateGadsScript()">Generate Script</button>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:16px;">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">Option B — Paste CSV Export</div>
+          <p style="color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:10px;">Export your keyword report from Google Ads and paste it here. Dashboard auto-parses it.</p>
+          <textarea id="csv-paste" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11px;padding:8px;height:80px;" placeholder="Paste Google Ads CSV export here..."></textarea>
+          <button class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="parseCsvPaste()">Parse & Import</button>
+        </div>
+      </div>
+      <div id="gads-script-output" style="display:none;margin-top:16px;">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:8px;">Google Ads Script — paste into Tools → Scripts:</div>
+        <div style="position:relative;">
+          <pre id="gads-script-code" style="background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:14px;font-family:var(--mono);font-size:11px;color:var(--text);overflow-x:auto;white-space:pre-wrap;max-height:300px;overflow-y:auto;"></pre>
+          <button class="copy-btn" style="position:absolute;top:8px;right:8px;" onclick="copyScript()">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SETTINGS ══════════ -->
+<div class="panel" id="panel-settings">
+  <div class="section-title">Configuration</div>
+  <div class="settings-grid">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Your Business</span></div>
+      <div class="card-body">
+        <div class="field-group"><label>Company Name</label><input type="text" id="cfg-name" placeholder="Modern Perspective Plumbing" /></div>
+        <div class="field-group"><label>Phone</label><input type="text" id="cfg-phone" placeholder="(805) 555-0100" /></div>
+        <div class="field-group"><label>Website</label><input type="text" id="cfg-website" placeholder="modernperspectiveplumbing.com" /></div>
+        <div class="field-group"><label>Primary City</label><input type="text" id="cfg-primary-city" placeholder="San Luis Obispo" /></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Known Competitors (one per line)</span></div>
+      <div class="card-body">
+        <div class="field-group" style="margin-bottom:6px;"><label>Names (for faster detection)</label><textarea id="cfg-competitors" placeholder="Griffin Plumbing&#10;Jerry's Plumbing&#10;Wighton's&#10;Culbert Plumbing"></textarea></div>
+        <div class="help">New competitors are auto-detected from scan results even if not listed here.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Tier 1 Cities</span></div>
+      <div class="card-body">
+        <div class="field-group" style="margin-bottom:0;"><label>High-Priority Markets</label><textarea id="cfg-tier1" placeholder="San Luis Obispo CA&#10;Arroyo Grande CA&#10;Pismo Beach CA&#10;Grover Beach CA&#10;Atascadero CA&#10;Paso Robles CA&#10;Shell Beach CA&#10;Oceano CA&#10;Avila Beach CA"></textarea></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Tier 2 Cities</span></div>
+      <div class="card-body">
+        <div class="field-group" style="margin-bottom:0;"><label>Secondary Markets</label><textarea id="cfg-tier2" placeholder="Morro Bay CA&#10;Los Osos CA&#10;Nipomo CA&#10;Santa Maria CA&#10;Cambria CA&#10;Templeton CA&#10;San Miguel CA&#10;Santa Margarita CA&#10;Cayucos CA&#10;Lompoc CA&#10;Goleta CA&#10;Santa Barbara CA&#10;Carpinteria CA"></textarea></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Services to Track</span></div>
+      <div class="card-body">
+        <div class="field-group" style="margin-bottom:0;"><label>One per line</label><textarea id="cfg-services" placeholder="water heater installation&#10;drain cleaning&#10;tankless water heater&#10;sewer line repair&#10;emergency plumber"></textarea></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">CPL Tracker (manual)</span></div>
+      <div class="card-body"><div id="cpl-inputs"></div></div>
+    </div>
+  </div>
+  <div style="margin-top:20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+    <button class="btn btn-secondary" onclick="loadDefaults()">Load MPP Defaults</button>
+    <span id="save-indicator">✓ Saved</span>
+  </div>
+</div>
+
+<!-- ══════════ OPEN TERRITORY ══════════ -->
+<div class="panel" id="panel-territory">
+  <div class="section-title">Open Territory Finder</div>
+  <div style="background:linear-gradient(135deg,rgba(57,255,20,.06),rgba(0,212,255,.04));border:1px solid rgba(57,255,20,.2);border-radius:8px;padding:16px 20px;margin-bottom:20px;">
+    <div style="font-family:var(--mono);font-size:11px;color:var(--accent3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">What This Does</div>
+    <p style="font-size:13px;color:var(--text);line-height:1.6;">Scans every city + service combo and finds searches where <strong>zero companies are running ads</strong>. These are your cheapest possible leads — sometimes $3–8/click vs $25–50 in competitive markets. Every green row is money you can pick up right now for almost nothing.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header">
+      <span class="card-title">Territory Map — All Cities × Services</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="territory-filter" style="background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11px;padding:5px 9px;" onchange="renderTerritoryMap()">
+          <option value="all">All Status</option>
+          <option value="open">Open Territory Only</option>
+          <option value="weak">Weak Competition Only</option>
+          <option value="contested">Contested Only</option>
+        </select>
+        <select id="territory-svc-filter" style="background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:11px;padding:5px 9px;" onchange="renderTerritoryMap()">
+          <option value="all">All Services</option>
+        </select>
+      </div>
+    </div>
+    <div class="card-body" id="territory-map">
+      <div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:40px 0;">
+        Run a scan first — then this map shows every city marked as Open 🟢, Weak 🟡, or Contested 🔴.<br><br>
+        <button class="btn btn-secondary" onclick="loadDemoTerritory()">Load Demo Territory Map</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><span class="card-title">🟢 Open Territory — No Ads At All</span></div>
+      <div class="card-body" id="open-territory-list">
+        <div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Run a scan to find open territory.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">🟡 Weak Competition — 1–2 Ads Only</span></div>
+      <div class="card-body" id="weak-territory-list">
+        <div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Run a scan to find weak markets.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Bid Strategy by Territory Type</span></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div style="background:rgba(57,255,20,.06);border:1px solid rgba(57,255,20,.2);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--accent3);margin-bottom:6px;font-weight:700;">🟢 OPEN TERRITORY</div>
+          <div style="font-size:12px;color:var(--text);line-height:1.7;">Bid low — $3–8 max CPC<br>Set broad match to capture all searches<br>Use city name heavily in headline<br>Budget: $5–10/day captures everything<br><strong style="color:var(--accent3);">Best ROI in your entire account</strong></div>
+        </div>
+        <div style="background:rgba(255,170,0,.06);border:1px solid rgba(255,170,0,.2);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--warn);margin-bottom:6px;font-weight:700;">🟡 WEAK COMPETITION</div>
+          <div style="font-size:12px;color:var(--text);line-height:1.7;">Bid moderate — $10–18 max CPC<br>Exact + phrase match<br>Emphasize local trust signals<br>Budget: $15–25/day for strong presence<br><strong style="color:var(--warn);">Opportunity to dominate before others enter</strong></div>
+        </div>
+        <div style="background:rgba(255,59,59,.06);border:1px solid rgba(255,59,59,.2);border-radius:6px;padding:14px;">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--danger);margin-bottom:6px;font-weight:700;">🔴 CONTESTED</div>
+          <div style="font-size:12px;color:var(--text);line-height:1.7;">Bid competitive — $20–50+ max CPC<br>Exact match only, tight negatives<br>Strong offer needed (free estimate, same-day)<br>Budget: $40–80/day minimum<br><strong style="color:var(--danger);">Watch CPL carefully — can burn fast</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ REVIEWS ══════════ -->
+<div class="panel" id="panel-reviews">
+  <div class="section-title">Review Intelligence</div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Your Review Scores</span><button class="btn btn-secondary btn-sm" onclick="saveReviewScores()">Save</button></div>
+      <div class="card-body">
+        <div class="field-group"><label>Google Rating</label>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input type="number" id="rev-google" min="1" max="5" step="0.1" placeholder="4.8" style="width:80px;" />
+            <input type="number" id="rev-google-count" placeholder="# reviews" style="flex:1;" />
+          </div>
+        </div>
+        <div class="field-group"><label>Yelp Rating</label>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input type="number" id="rev-yelp" min="1" max="5" step="0.5" placeholder="4.5" style="width:80px;" />
+            <input type="number" id="rev-yelp-count" placeholder="# reviews" style="flex:1;" />
+          </div>
+        </div>
+        <div class="field-group"><label>Angi / HomeAdvisor Rating</label>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input type="number" id="rev-angi" min="1" max="5" step="0.1" placeholder="4.7" style="width:80px;" />
+            <input type="number" id="rev-angi-count" placeholder="# reviews" style="flex:1;" />
+          </div>
+        </div>
+        <div class="field-group"><label>Facebook Rating</label>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <input type="number" id="rev-fb" min="1" max="5" step="0.1" placeholder="4.9" style="width:80px;" />
+            <input type="number" id="rev-fb-count" placeholder="# reviews" style="flex:1;" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Competitor Review Scores</span><button class="btn btn-secondary btn-sm" onclick="saveCompReviews()">Save</button></div>
+      <div class="card-body" id="comp-review-inputs">
+        <div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Save your competitors in Settings first.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Review Leaderboard</span></div>
+    <div class="card-body" id="review-leaderboard">
+      <div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:24px 0;">Enter your scores and competitors' scores above to see the leaderboard.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Ad Copy Weapons from Your Reviews</span></div>
+    <div class="card-body" id="review-weapons">
+      <div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Enter your review data above to generate ad copy you can use.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ WEEKLY REPORT ══════════ -->
+<div class="panel" id="panel-report">
+  <div class="section-title">Weekly Report</div>
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><span class="card-title">Generate Monday Morning Report</span></div>
+    <div class="card-body">
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">Generates a complete weekly intelligence report summarizing scan results, open territory, competitor movements, and your top action items for the week.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="generateWeeklyReport()">✦ Generate Report with AI</button>
+        <button class="btn btn-secondary" onclick="printReport()">🖨 Print / Save as PDF</button>
+        <button class="btn btn-secondary" onclick="copyReportText()">Copy Report Text</button>
+      </div>
+    </div>
+  </div>
+  <div id="weekly-report-output">
+    <div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:40px 0;">Click Generate Report to create this week's intelligence summary.</div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let state = {
+  settings: {
+    name:'Modern Perspective Plumbing', phone:'(805) 555-0100',
+    website:'modernperspectiveplumbing.com', primaryCity:'San Luis Obispo',
+    competitors:['Griffin Plumbing',"Jerry's Plumbing","Wighton's",'Culbert Plumbing'],
+    tier1:['San Luis Obispo CA','Arroyo Grande CA','Pismo Beach CA','Grover Beach CA','Atascadero CA','Paso Robles CA','Shell Beach CA','Oceano CA','Avila Beach CA'],
+    tier2:['Morro Bay CA','Los Osos CA','Nipomo CA','Santa Maria CA','Cambria CA','Templeton CA','San Miguel CA','Santa Margarita CA','Cayucos CA','Lompoc CA','Goleta CA','Santa Barbara CA','Carpinteria CA','Shandon CA','Creston CA','Baywood Park CA'],
+    services:[
+      'water heater installation',
+      'drain cleaning',
+      'tankless water heater installation',
+      'sewer line repair',
+      'trenchless sewer replacement',
+      'emergency plumber',
+      'whole home repiping',
+      'water softener installation',
+      'hydro jetting',
+      'gas line installation',
+      'water leak detection',
+      'bathroom remodel plumbing',
+      'ADU plumbing',
+      'backflow preventer testing',
+      'burst pipe repair'
+    ],
+    cpl:{}
+  },
+  serpApiKey:'', scanResults:[], keywords:[], scanCount:0, lastScanDate:null,
+  discoveredCompetitors:{}, // name -> {count, cities, services, firstSeen, ads:[]}
+  savedAds:[], gadsData:null
+};
+
+function save(){try{localStorage.setItem('mpp_v2',JSON.stringify(state));}catch(e){}}
+function load(){try{const s=localStorage.getItem('mpp_v2');if(s)state=JSON.parse(s);}catch(e){}}
+
+// ═══════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════
+function showTab(name, el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='settings') populateSettings();
+  if(name==='scan') populateScanDropdowns();
+  if(name==='keywords') renderKeywords();
+  if(name==='dashboard') renderDashboard();
+  if(name==='competitors') renderCompetitors();
+  if(name==='generator') populateGeneratorDropdowns();
+  if(name==='adcopy') renderAdCopyTab();
+  if(name==='googleads') renderGadsTab();
+}
+
+// ═══════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════
+function populateSettings(){
+  const s=state.settings;
+  document.getElementById('cfg-name').value=s.name||'';
+  document.getElementById('cfg-phone').value=s.phone||'';
+  document.getElementById('cfg-website').value=s.website||'';
+  document.getElementById('cfg-primary-city').value=s.primaryCity||'';
+  document.getElementById('cfg-competitors').value=(s.competitors||[]).join('\n');
+  document.getElementById('cfg-tier1').value=(s.tier1||[]).join('\n');
+  document.getElementById('cfg-tier2').value=(s.tier2||[]).join('\n');
+  document.getElementById('cfg-services').value=(s.services||[]).join('\n');
+  renderCplInputs();
+  if(state.serpApiKey) document.getElementById('serpapi-key').value=state.serpApiKey;
+}
+function renderCplInputs(){
+  const w=document.getElementById('cpl-inputs'); w.innerHTML='';
+  (state.settings.services||[]).forEach(svc=>{
+    const v=(state.settings.cpl||{})[svc]||'';
+    w.innerHTML+=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+      <div style="font-size:12px;width:190px;">${svc}</div>
+      <input type="number" style="background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:12px;padding:6px 10px;width:90px;" placeholder="0" value="${v}" onchange="updateCpl('${svc}',this.value)"/>
+      <span style="font-family:var(--mono);font-size:10px;color:var(--muted);">$/lead</span></div>`;
+  });
+}
+function updateCpl(svc,v){if(!state.settings.cpl)state.settings.cpl={};state.settings.cpl[svc]=parseFloat(v)||0;}
+function saveSettings(){
+  const lines=t=>t.split('\n').map(l=>l.trim()).filter(Boolean);
+  state.settings.name=document.getElementById('cfg-name').value.trim();
+  state.settings.phone=document.getElementById('cfg-phone').value.trim();
+  state.settings.website=document.getElementById('cfg-website').value.trim();
+  state.settings.primaryCity=document.getElementById('cfg-primary-city').value.trim();
+  state.settings.competitors=lines(document.getElementById('cfg-competitors').value);
+  state.settings.tier1=lines(document.getElementById('cfg-tier1').value);
+  state.settings.tier2=lines(document.getElementById('cfg-tier2').value);
+  state.settings.services=lines(document.getElementById('cfg-services').value);
+  state.serpApiKey=document.getElementById('serpapi-key').value.trim();
+  save();
+  const i=document.getElementById('save-indicator');i.classList.add('show');setTimeout(()=>i.classList.remove('show'),2000);
+  populateScanDropdowns(); populateGeneratorDropdowns(); renderCplInputs();
+}
+function loadDefaults(){
+  state.settings={
+    name:'Modern Perspective Plumbing',phone:'(805) 555-0100',website:'modernperspectiveplumbing.com',primaryCity:'San Luis Obispo',
+    competitors:['Griffin Plumbing',"Jerry's Plumbing","Wighton's",'Culbert Plumbing'],
+    tier1:['San Luis Obispo CA','Arroyo Grande CA','Pismo Beach CA','Grover Beach CA','Atascadero CA','Paso Robles CA','Shell Beach CA','Oceano CA','Avila Beach CA'],
+    tier2:['Morro Bay CA','Los Osos CA','Nipomo CA','Santa Maria CA','Cambria CA','Templeton CA','San Miguel CA','Santa Margarita CA','Cayucos CA','Lompoc CA','Goleta CA','Santa Barbara CA','Carpinteria CA','Shandon CA','Creston CA','Baywood Park CA'],
+    services:[
+      'water heater installation',
+      'drain cleaning',
+      'tankless water heater installation',
+      'sewer line repair',
+      'trenchless sewer replacement',
+      'emergency plumber',
+      'whole home repiping',
+      'water softener installation',
+      'hydro jetting',
+      'gas line installation',
+      'water leak detection',
+      'bathroom remodel plumbing',
+      'ADU plumbing',
+      'backflow preventer testing',
+      'burst pipe repair'
+    ],cpl:{}
+  };
+  populateSettings(); save();
+}
+
+// ═══════════════════════════════════════
+// SCAN
+// ═══════════════════════════════════════
+function toggleSpot(){
+  document.getElementById('spot-options').style.display=
+    document.getElementById('scan-mode').value==='spot'?'flex':'none';
+}
+function populateScanDropdowns(){
+  const all=[...(state.settings.tier1||[]),...(state.settings.tier2||[])];
+  document.getElementById('spot-city').innerHTML=all.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('spot-service').innerHTML=(state.settings.services||[]).map(s=>`<option>${s}</option>`).join('');
+}
+function log(msg,type=''){
+  const el=document.getElementById('scan-log');
+  const ts=new Date().toLocaleTimeString();
+  el.innerHTML+=`<div class="${type?'log-'+type:''}">[${ts}] ${msg}</div>`;
+  el.scrollTop=el.scrollHeight;
+}
+function clearLog(){document.getElementById('scan-log').innerHTML='Log cleared.';}
+
+async function testApiKey(){
+  const key=document.getElementById('serpapi-key').value.trim();
+  const st=document.getElementById('api-status');
+  if(!key){st.textContent='⚠ Enter a key first';st.style.color='var(--warn)';return;}
+  st.innerHTML='<span class="spinner"></span> Testing...';st.style.color='var(--muted)';
+  try{
+    const r=await fetch(`https://serpapi.com/account.json?api_key=${key}`);
+    const d=await r.json();
+    if(d.account_email){st.textContent=`✓ Valid — ${d.plan_searches_left} searches left`;st.style.color='var(--accent3)';state.serpApiKey=key;save();}
+    else{st.textContent='✗ Invalid key';st.style.color='var(--danger)';}
+  }catch(e){st.textContent='✗ Cannot reach SerpApi';st.style.color='var(--danger)';}
+}
+
+async function runScan(){
+  const key=state.serpApiKey||document.getElementById('serpapi-key').value.trim();
+  if(!key){log('No SerpApi key. Use Demo Run or enter a key.','err');return;}
+  const mode=document.getElementById('scan-mode').value;
+  if(mode==='demo'){runDemoScan();return;}
+  const btn=document.getElementById('scan-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Scanning...';
+  let cities=[],services=state.settings.services||[];
+  if(mode==='full')cities=[...(state.settings.tier1||[]),...(state.settings.tier2||[])];
+  else if(mode==='tier1')cities=[...(state.settings.tier1||[])];
+  else if(mode==='spot'){cities=[document.getElementById('spot-city').value];services=[document.getElementById('spot-service').value];}
+  log(`Scan started: ${mode} — ${cities.length} cities × ${services.length} services`,'info');
+  const results=[];
+  for(const city of cities){
+    for(const svc of services){
+      const q=`${svc} ${city}`;
+      log(`Scanning: "${q}"...`);
+      try{
+        const r=await fetch(`https://serpapi.com/search.json?engine=google&q=${encodeURIComponent(q)}&api_key=${key}&num=10`);
+        const data=await r.json();
+        const ads=extractAds(data,city,svc);
+        results.push(...ads);
+        log(`  → ${ads.length} ads found`,ads.length?'ok':'warn');
+        await delay(1300);
+      }catch(e){log(`  → Error: ${e.message}`,'err');}
+    }
+  }
+  finalizeScan(results);
+  btn.disabled=false;btn.innerHTML='▶ Run Scan';
+}
+
+function extractAds(data,city,service){
+  const ads=[];
+  const allAds=[...(data.ads||[]),(data.local_results||[])].flat();
+  allAds.forEach((ad,i)=>{
+    const title=(ad.title||ad.headline||'');
+    const url=ad.link||ad.displayed_link||'';
+    const snippet=ad.description||ad.body||'';
+    const detected=detectCompany(title+' '+url+' '+snippet);
+    ads.push({
+      city,service,position:i+1,
+      title,url,snippet,
+      isOurs:isOurAd(title+' '+url),
+      detectedName:detected,
+      scannedAt:new Date().toISOString()
+    });
+  });
+  return ads;
+}
+
+// Auto-detect company name from ad text — no preset list needed
+function detectCompany(text){
+  const known=state.settings.competitors||[];
+  for(const c of known){
+    if(text.toLowerCase().includes(c.toLowerCase().split(' ')[0].toLowerCase()))return c;
+  }
+  // Try to extract company name from URL domain
+  const urlMatch=text.match(/(?:https?:\/\/)?(?:www\.)?([a-zA-Z0-9-]+)\.[a-zA-Z]{2,}/);
+  if(urlMatch){
+    const domain=urlMatch[1];
+    if(!domain.includes('google')&&!domain.includes('yelp')&&!domain.includes('angi')){
+      return domain.replace(/-/g,' ').replace(/plumbing|plumber|services?|co|inc/gi,'').trim()||domain;
+    }
+  }
+  return null;
+}
+
+function isOurAd(text){
+  const n=(state.settings.name||'').toLowerCase().split(' ')[0];
+  const s=(state.settings.website||'').toLowerCase().split('.')[0];
+  return text.toLowerCase().includes(n)||(s&&text.toLowerCase().includes(s));
+}
+
+function finalizeScan(results){
+  // Update discovered competitors
+  results.forEach(r=>{
+    if(r.isOurs||!r.detectedName)return;
+    const name=r.detectedName;
+    if(!state.discoveredCompetitors[name])
+      state.discoveredCompetitors[name]={count:0,cities:[],services:[],firstSeen:new Date().toISOString(),lastSeen:new Date().toISOString(),ads:[]};
+    const dc=state.discoveredCompetitors[name];
+    dc.count++;dc.lastSeen=new Date().toISOString();
+    if(!dc.cities.includes(r.city))dc.cities.push(r.city);
+    if(!dc.services.includes(r.service))dc.services.push(r.service);
+    if(r.title&&r.snippet&&dc.ads.length<20)dc.ads.push({title:r.title,url:r.url,desc:r.snippet,city:r.city,service:r.service,pos:r.position,date:r.scannedAt});
+  });
+  state.scanResults=results;
+  state.scanCount=(state.scanCount||0)+1;
+  state.lastScanDate=new Date().toISOString();
+  save();
+  log(`Scan complete. ${results.length} ad entries. ${Object.keys(state.discoveredCompetitors).length} unique competitors detected.`,'ok');
+  renderRawResults(results);
+  renderDashboard();
+  updateLastRun();
+}
+
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+
+// ═══════════════════════════════════════
+// DEMO SCAN
+// ═══════════════════════════════════════
+function runDemoScan(){
+  clearLog();
+  log('Demo mode — simulated data, no API calls','info');
+  const cities=(state.settings.tier1||['San Luis Obispo CA','Arroyo Grande CA','Pismo Beach CA','Grover Beach CA']).slice(0,4);
+  const services=(state.settings.services||['water heater installation','drain cleaning','emergency plumber']).slice(0,3);
+  const demoComps=[
+    {name:'Griffin Plumbing',domain:'griffinplumbing.com'},
+    {name:"Jerry's Plumbing",domain:'jerrysplumbing.com'},
+    {name:"Wighton's",domain:'wightons.com'},
+    {name:'Culbert Plumbing',domain:'culbertplumbing.com'},
+    {name:'SLO Pro Plumbing',domain:'sloproplumbing.com'}, // auto-discovered new one
+  ];
+  const results=[];
+  let step=0;const total=cities.length*services.length;
+  const iv=setInterval(()=>{
+    if(step>=total){clearInterval(iv);finalizeScan(results);return;}
+    const city=cities[Math.floor(step/services.length)];
+    const svc=services[step%services.length];
+    log(`Scanning: "${svc} ${city}"...`);
+    const numAds=2+Math.floor(Math.random()*3);
+    const pool=[...demoComps].sort(()=>Math.random()-.5);
+    const youAt=Math.random()>.3?Math.floor(Math.random()*3):null;
+    for(let i=0;i<numAds;i++){
+      const isYou=youAt!==null&&i===youAt;
+      const comp=!isYou?pool[i%pool.length]:null;
+      results.push({
+        city,service:svc,position:i+1,
+        title:isYou?`${state.settings.name} | ${svc.split(' ')[0]} SLO`:`${comp.name} — ${svc}`,
+        url:isYou?state.settings.website:comp.domain,
+        snippet:isYou?'Licensed & insured. Same-day service. Call now!':'Professional plumbing. Free estimates. Serving SLO County.',
+        isOurs:isYou,
+        detectedName:comp?comp.name:null,
+        scannedAt:new Date().toISOString()
+      });
+    }
+    log(`  → ${numAds} ads found (${pool.slice(0,2).map(c=>c.name).join(', ')} detected)`,'ok');
+    step++;
+  },350);
+}
+
+// ═══════════════════════════════════════
+// RENDER DASHBOARD
+// ═══════════════════════════════════════
+function renderDashboard(){
+  const results=state.scanResults||[];
+  document.getElementById('kpi-scans') && (document.getElementById('kpi-scans').textContent=state.scanCount||0);
+  const newComps=Object.values(state.discoveredCompetitors||{}).filter(c=>{
+    const known=state.settings.competitors||[];
+    return !known.some(k=>c.cities&&c.cities.length>0)&&c.count>=2;
+  });
+  document.getElementById('kpi-new-comp').textContent=Object.keys(state.discoveredCompetitors||{}).length;
+  if(!results.length)return;
+  const ourAds=results.filter(r=>r.isOurs);
+  const avgPos=ourAds.length?(ourAds.reduce((a,b)=>a+b.position,0)/ourAds.length).toFixed(1):'—';
+  document.getElementById('kpi-pos').textContent=avgPos;
+  document.getElementById('kpi-pos-delta').innerHTML=ourAds.length?
+    `<span class="${parseFloat(avgPos)<=2?'up':parseFloat(avgPos)<=3?'neutral':'down'}">${ourAds.length} ads visible</span>`:
+    '<span class="down">Not showing in results</span>';
+  const impShare=results.length?Math.round((ourAds.length/results.length)*100):0;
+  document.getElementById('kpi-imp').textContent=impShare+'%';
+  const queries={};
+  results.forEach(r=>{
+    const k=`${r.city}|${r.service}`;
+    if(!queries[k])queries[k]={compCount:0,hasTop:false,youThere:false};
+    if(r.detectedName&&r.position===1)queries[k].hasTop=true;
+    if(r.detectedName)queries[k].compCount++;
+    if(r.isOurs)queries[k].youThere=true;
+  });
+  const opps=Object.entries(queries).filter(([,v])=>!v.hasTop||v.compCount<2);
+  document.getElementById('kpi-opp').textContent=opps.length;
+  const cpls=Object.values(state.settings.cpl||{}).filter(v=>v>0);
+  const avgCpl=cpls.length?Math.round(cpls.reduce((a,b)=>a+b,0)/cpls.length):null;
+  document.getElementById('kpi-cpl').textContent=avgCpl?'$'+avgCpl:'—';
+  const wasted=(state.keywords||[]).filter(k=>parseInt(k.conv)===0&&parseFloat(k.spend)>0);
+  document.getElementById('kpi-waste').textContent=wasted.length||'—';
+  renderPositionTable(results);
+  renderAlerts(results,avgPos,impShare);
+  renderOpportunities(queries);
+  renderCplBars();
+  if(state.lastScanDate)document.getElementById('scan-date-label').textContent=new Date(state.lastScanDate).toLocaleDateString();
+}
+
+function renderPositionTable(results){
+  const wrap=document.getElementById('position-table-wrap');
+  const services=[...new Set(results.map(r=>r.service))].slice(0,5);
+  const cities=[...new Set(results.map(r=>r.city))].slice(0,8);
+  let html=`<div style="overflow-x:auto"><table><thead><tr><th>City</th>`;
+  services.forEach(s=>{html+=`<th style="font-size:10px;">${s.replace(' installation','').replace(' CA','')}</th>`;});
+  html+='</tr></thead><tbody>';
+  cities.forEach(city=>{
+    html+=`<tr><td style="font-size:12px;">${city.replace(' CA','')}</td>`;
+    services.forEach(svc=>{
+      const ads=results.filter(r=>r.city===city&&r.service===svc);
+      if(!ads.length){html+=`<td style="color:var(--muted);font-family:var(--mono);font-size:11px;">—</td>`;return;}
+      let cell='';
+      for(let i=1;i<=4;i++){
+        const ad=ads.find(a=>a.position===i);
+        if(!ad){cell+=`<span class="pos-slot pos-empty">${i}</span>`;continue;}
+        if(ad.isOurs){cell+=`<span class="pos-slot pos-you" title="You">${i}</span>`;continue;}
+        const isKnown=(state.settings.competitors||[]).some(c=>ad.detectedName&&ad.detectedName.toLowerCase().includes(c.toLowerCase().split(' ')[0]));
+        cell+=`<span class="pos-slot ${isKnown?'pos-comp':'pos-new'}" title="${ad.detectedName||'Unknown'}">${i}</span>`;
+      }
+      html+=`<td>${cell}</td>`;
+    });
+    html+='</tr>';
+  });
+  html+=`</tbody></table></div>`;
+  html+=`<div style="margin-top:10px;display:flex;gap:16px;font-family:var(--mono);font-size:10px;color:var(--muted);">
+    <span><span class="pos-slot pos-you" style="font-size:8px;">Y</span> You</span>
+    <span><span class="pos-slot pos-comp" style="font-size:8px;">C</span> Known competitor</span>
+    <span><span class="pos-slot pos-new" style="font-size:8px;">N</span> New/unknown</span>
+    <span><span class="pos-slot pos-empty" style="font-size:8px;">—</span> Empty</span>
+  </div>`;
+  wrap.innerHTML=html;
+}
+
+function renderAlerts(results,avgPos,impShare){
+  const feed=document.getElementById('alert-feed');const alerts=[];
+  if(parseFloat(avgPos)>3)alerts.push({type:'warn',icon:'⚠️',text:`Avg position ${avgPos} — aim for top 2. Review bids on key services.`});
+  if(impShare<40)alerts.push({type:'danger',icon:'🔴',text:`Showing in only ${impShare}% of searches. Raise bids or expand keywords.`});
+  if(impShare>=60)alerts.push({type:'good',icon:'✅',text:`Strong impression share at ${impShare}%. Monitor for competitor bid increases.`});
+  const compCounts={};
+  results.forEach(r=>{if(r.detectedName&&r.position===1)compCounts[r.detectedName]=(compCounts[r.detectedName]||0)+1;});
+  const topComp=Object.entries(compCounts).sort((a,b)=>b[1]-a[1])[0];
+  if(topComp&&topComp[1]>=3)alerts.push({type:'warn',icon:'👁',text:`${topComp[0]} dominates position #1 in ${topComp[1]} searches. Study their copy in the Competitors tab.`});
+  const newComps=Object.keys(state.discoveredCompetitors||{}).filter(n=>!(state.settings.competitors||[]).includes(n));
+  if(newComps.length)alerts.push({type:'info',icon:'🆕',text:`${newComps.length} new competitor(s) auto-detected: ${newComps.slice(0,2).join(', ')}. Check Competitors tab.`});
+  if(!alerts.length)alerts.push({type:'info',icon:'ℹ️',text:'No critical issues. Schedule next scan for Monday.'});
+  feed.innerHTML=alerts.map(a=>`<div class="alert-item"><div class="alert-icon alert-${a.type}">${a.icon}</div><div><div class="alert-text">${a.text}</div><div class="alert-time">${new Date().toLocaleDateString()}</div></div></div>`).join('');
+}
+
+function renderOpportunities(queries){
+  const el=document.getElementById('opp-list');
+  const opps=Object.entries(queries).filter(([,v])=>!v.hasTop||v.compCount<2)
+    .map(([k,v])=>{const[city,svc]=k.split('|');return{city,svc,score:Math.round((1-v.compCount/5)*100),there:v.youThere};})
+    .sort((a,b)=>b.score-a.score).slice(0,8);
+  if(!opps.length){el.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">No gaps — competitors are covering all areas. Compete harder on position.</div>';return;}
+  el.innerHTML=opps.map(o=>`<div class="opp-row">
+    <div style="font-size:13px;width:130px;">${o.city.replace(' CA','')}</div>
+    <div style="font-family:var(--mono);font-size:11px;color:var(--muted);width:150px;">${o.svc}</div>
+    <div class="opp-score-wrap"><div class="opp-score-fill" style="width:${o.score}%"></div></div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--accent3);width:70px;text-align:right;">${o.score}% open</div>
+    ${o.there?'<span class="tag tag-green">You\'re there</span>':'<span class="tag tag-orange">Bid here</span>'}
+  </div>`).join('');
+}
+
+function renderCplBars(){
+  const el=document.getElementById('cpl-bars');
+  const cpl=state.settings.cpl||{};
+  const vals=(state.settings.services||[]).map(s=>({s,v:cpl[s]||0})).filter(x=>x.v>0);
+  if(!vals.length){el.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Enter CPL data in Settings.</div>';return;}
+  const max=Math.max(...vals.map(x=>x.v));
+  el.innerHTML=vals.map(({s,v})=>`<div class="cpl-row">
+    <div class="cpl-label">${s.replace(' installation','').replace(' CA','').substring(0,18)}</div>
+    <div class="cpl-bar-wrap"><div class="cpl-bar-fill" style="width:${Math.round((v/max)*100)}%"></div></div>
+    <div class="cpl-val">$${v}</div>
+  </div>`).join('');
+}
+
+// ═══════════════════════════════════════
+// COMPETITORS TAB
+// ═══════════════════════════════════════
+function renderCompetitors(){
+  renderCompDiscovery();
+  renderCompetitorAdCopy();
+  // Populate filter dropdowns
+  const compFilter=document.getElementById('comp-filter');
+  const svcFilter=document.getElementById('service-filter');
+  const comps=Object.keys(state.discoveredCompetitors||{});
+  compFilter.innerHTML='<option value="all">All Competitors</option>'+comps.map(c=>`<option>${c}</option>`).join('');
+  svcFilter.innerHTML='<option value="all">All Services</option>'+(state.settings.services||[]).map(s=>`<option>${s}</option>`).join('');
+}
+
+function renderCompDiscovery(){
+  const el=document.getElementById('comp-discovery-list');
+  const comps=Object.entries(state.discoveredCompetitors||{}).sort((a,b)=>b[1].count-a[1].count);
+  if(!comps.length){
+    el.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:36px 0;">Run a scan — every company bidding in your area will appear here automatically.</div>';
+    return;
+  }
+  const maxCount=comps[0][1].count;
+  const known=state.settings.competitors||[];
+  el.innerHTML=`<table><thead><tr><th>Company</th><th>Status</th><th>Ad Appearances</th><th>Cities Seen In</th><th>Services</th><th>First Detected</th></tr></thead><tbody>`+
+  comps.map(([name,d])=>{
+    const isKnown=known.some(k=>name.toLowerCase().includes(k.toLowerCase().split(' ')[0]));
+    const pct=Math.round((d.count/maxCount)*100);
+    return `<tr>
+      <td><strong>${name}</strong></td>
+      <td>${isKnown?'<span class="tag tag-orange">Known</span>':'<span class="tag tag-new">Auto-detected</span>'}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:80px;background:var(--border);height:4px;border-radius:2px;"><div style="width:${pct}%;height:4px;background:var(--accent2);border-radius:2px;"></div></div>
+          <span class="mono" style="font-size:11px;">${d.count}x</span>
+        </div>
+      </td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${(d.cities||[]).map(c=>c.replace(' CA','')).slice(0,3).join(', ')}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${(d.services||[]).slice(0,2).join(', ')}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${new Date(d.firstSeen).toLocaleDateString()}</td>
+    </tr>`;
+  }).join('')+'</tbody></table>';
+}
+
+function renderCompetitorAdCopy(){
+  const el=document.getElementById('comp-ad-copy-list');
+  const compFilter=document.getElementById('comp-filter')?.value||'all';
+  const svcFilter=document.getElementById('service-filter')?.value||'all';
+  const allAds=[];
+  Object.entries(state.discoveredCompetitors||{}).forEach(([name,d])=>{
+    (d.ads||[]).forEach(ad=>allAds.push({...ad,company:name}));
+  });
+  const filtered=allAds.filter(a=>{
+    if(compFilter!=='all'&&a.company!==compFilter)return false;
+    if(svcFilter!=='all'&&a.service!==svcFilter)return false;
+    return a.title&&a.desc;
+  });
+  if(!filtered.length){
+    el.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:36px 0;">No competitor ad copy yet. Run a scan to capture it.</div>';
+    return;
+  }
+  el.innerHTML=filtered.slice(0,20).map(ad=>`
+    <div class="ad-copy-card">
+      <div class="ad-copy-source">
+        <span><span class="tag tag-orange">${ad.company}</span> &nbsp; <span class="tag tag-blue">${ad.service}</span> &nbsp; <span style="font-size:10px;color:var(--muted);">pos #${ad.pos} — ${ad.city?.replace(' CA','')}</span></span>
+        <button class="copy-btn" onclick="copyText('${encodeURIComponent(ad.title+'\\n'+ad.desc)}',this)">Copy</button>
+      </div>
+      <div class="ad-copy-headline">${ad.title}</div>
+      <div class="ad-copy-url">${ad.url}</div>
+      <div class="ad-copy-desc">${ad.desc}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════
+// AD COPY TAB
+// ═══════════════════════════════════════
+function renderAdCopyTab(){
+  const el=document.getElementById('your-ad-library');
+  const manSvc=document.getElementById('man-svc');
+  if(manSvc)manSvc.innerHTML=(state.settings.services||[]).map(s=>`<option>${s}</option>`).join('');
+  if(!state.savedAds||!state.savedAds.length){
+    el.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:36px 0;">Generate ads with the Ad Generator — they\'ll be saved here.</div>';
+    return;
+  }
+  el.innerHTML=state.savedAds.map((ad,i)=>`
+    <div class="gen-ad-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div><span class="tag tag-blue">${ad.service||''}</span> &nbsp; <span class="tag tag-purple">${ad.city||''}</span></div>
+        <div style="display:flex;gap:8px;">
+          <button class="copy-btn" onclick="copyAdToClipboard(${i})">Copy for Google Ads</button>
+          <button onclick="state.savedAds.splice(${i},1);save();renderAdCopyTab();" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;">×</button>
+        </div>
+      </div>
+      <div class="gen-ad-headline">${ad.h1||''} | ${ad.h2||''} | ${ad.h3||''}</div>
+      <div class="gen-ad-desc" style="margin-top:6px;">${ad.desc||''}</div>
+      ${ad.keywords&&ad.keywords.length?`<div class="gen-ad-kws">${ad.keywords.map(k=>`<span class="gen-ad-kw">${k}</span>`).join('')}</div>`:''}
+    </div>`).join('');
+}
+
+function showAddAdForm(){document.getElementById('add-ad-form-card').style.display='block';}
+function saveManualAd(){
+  const ad={
+    h1:document.getElementById('man-h1').value,
+    h2:document.getElementById('man-h2').value,
+    h3:document.getElementById('man-h3').value,
+    desc:document.getElementById('man-desc').value,
+    service:document.getElementById('man-svc').value,
+    city:state.settings.primaryCity,
+    keywords:[],savedAt:new Date().toISOString()
+  };
+  if(!state.savedAds)state.savedAds=[];
+  state.savedAds.unshift(ad);save();
+  document.getElementById('add-ad-form-card').style.display='none';
+  renderAdCopyTab();
+}
+
+function copyAdToClipboard(i){
+  const ad=state.savedAds[i];
+  const text=`HEADLINES:\n1. ${ad.h1}\n2. ${ad.h2}\n3. ${ad.h3}\n\nDESCRIPTION:\n${ad.desc}\n\nKEYWORDS:\n${(ad.keywords||[]).join('\n')}`;
+  navigator.clipboard.writeText(text).then(()=>alert('Copied! Ready to paste into Google Ads.')).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);alert('Copied!');
+  });
+}
+
+// ═══════════════════════════════════════
+// AD GENERATOR (Claude AI)
+// ═══════════════════════════════════════
+function populateGeneratorDropdowns(){
+  const s=state.settings;
+  ['gen-service','kw-gen-service'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.innerHTML=(s.services||[]).map(svc=>`<option>${svc}</option>`).join('');
+  });
+  const allCities=[...(s.tier1||[]),...(s.tier2||[])];
+  const gc=document.getElementById('gen-city');
+  if(gc)gc.innerHTML=allCities.map(c=>`<option>${c}</option>`).join('');
+  const gcomp=document.getElementById('gen-comp');
+  if(gcomp){
+    gcomp.innerHTML='<option value="">None — just write great copy</option>'+
+    Object.keys(state.discoveredCompetitors||{}).map(c=>`<option>${c}</option>`).join('');
+  }
+}
+
+async function generateAds(){
+  const svc=document.getElementById('gen-service').value;
+  const city=document.getElementById('gen-city').value;
+  const tone=document.getElementById('gen-tone').value;
+  const comp=document.getElementById('gen-comp').value;
+  const usp=document.getElementById('gen-usp').value;
+  const btn=document.getElementById('gen-btn');
+  const out=document.getElementById('gen-output');
+
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Generating with AI...';
+  out.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:40px 0;"><span class="spinner"></span> Writing your ads...</div>';
+
+  // Get competitor copy for context
+  const compAds=comp&&state.discoveredCompetitors[comp]
+    ?(state.discoveredCompetitors[comp].ads||[]).slice(0,3).map(a=>`"${a.title}" — "${a.desc}"`).join('\n')
+    :'';
+
+  const prompt=`You are a Google Ads expert for a plumbing company. Write 3 Google Responsive Search Ad variations.
+
+Company: ${state.settings.name||'Modern Perspective Plumbing'}
+Service: ${svc}
+Target city: ${city}
+Tone/angle: ${tone}
+Unique selling points: ${usp||'Licensed & insured, local SLO company, fast service, upfront pricing'}
+${comp?`Competitor to beat: ${comp}\nTheir current ads:\n${compAds}`:''}
+
+For each ad, provide:
+- Headline 1 (max 30 chars)
+- Headline 2 (max 30 chars)  
+- Headline 3 (max 30 chars)
+- Description (max 90 chars)
+- 8 relevant keywords (mix of exact and broad match)
+
+Respond ONLY with valid JSON, no markdown, no preamble:
+{
+  "ads": [
+    {"h1":"...","h2":"...","h3":"...","desc":"...","keywords":["..."]},
+    {"h1":"...","h2":"...","h3":"...","desc":"...","keywords":["..."]},
+    {"h1":"...","h2":"...","h3":"...","desc":"...","keywords":["..."]}
+  ],
+  "negative_keywords": ["...","...","...","...","..."],
+  "strategy_note": "one sentence on why this approach beats the competition"
+}`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await res.json();
+    const raw=data.content?.map(c=>c.text||'').join('');
+    const clean=raw.replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(clean);
+    renderGeneratedAds(parsed,svc,city);
+  }catch(e){
+    out.innerHTML=`<div style="color:var(--danger);font-family:var(--mono);font-size:12px;padding:20px;">Error generating ads: ${e.message}<br><br>Make sure you're connected to the internet and the Claude API is accessible.</div>`;
+  }
+  btn.disabled=false;btn.innerHTML='✦ Generate Ads with AI';
+}
+
+function renderGeneratedAds(data,svc,city){
+  const out=document.getElementById('gen-output');
+  const {ads=[],negative_keywords=[],strategy_note=''}=data;
+  let html=``;
+  if(strategy_note){
+    html+=`<div style="background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.15);border-radius:6px;padding:12px;margin-bottom:16px;font-size:13px;color:var(--text);">
+      <span style="font-family:var(--mono);font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:1px;">Strategy: </span>${strategy_note}</div>`;
+  }
+  ads.forEach((ad,i)=>{
+    const h1len=ad.h1?.length||0,h2len=ad.h2?.length||0,h3len=ad.h3?.length||0,dlen=ad.desc?.length||0;
+    html+=`<div class="gen-ad-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+        <span style="font-family:var(--mono);font-size:10px;color:var(--muted);">Variation ${i+1}</span>
+        <div style="display:flex;gap:6px;">
+          <button class="copy-btn" onclick="saveGeneratedAd(${i},'${encodeURIComponent(JSON.stringify(ad))}','${svc}','${city}')">Save to Library</button>
+          <button class="copy-btn" onclick="copyGadsFormat(${i},'${encodeURIComponent(JSON.stringify(ad))}')">Copy for Google Ads</button>
+        </div>
+      </div>
+      <div class="gen-ad-headline">${ad.h1||''}</div>
+      <div class="gen-ad-headline" style="color:var(--text);">${ad.h2||''}</div>
+      <div class="gen-ad-headline" style="color:var(--text);">${ad.h3||''}</div>
+      <div style="margin:8px 0;font-size:12px;color:var(--text);line-height:1.5;">${ad.desc||''}</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:8px;">
+        H1: ${h1len}/30 &nbsp; H2: ${h2len}/30 &nbsp; H3: ${h3len}/30 &nbsp; Desc: ${dlen}/90
+      </div>
+      <div class="gen-ad-kws">${(ad.keywords||[]).map(k=>`<span class="gen-ad-kw">${k}</span>`).join('')}</div>
+    </div>`;
+  });
+  if(negative_keywords.length){
+    html+=`<div class="card" style="margin-top:16px;">
+      <div class="card-header"><span class="card-title">Suggested Negative Keywords</span><button class="copy-btn" onclick="copyText('${encodeURIComponent(negative_keywords.join(', '))}',this)">Copy All</button></div>
+      <div class="card-body"><div class="gen-ad-kws">${negative_keywords.map(k=>`<span class="gen-ad-kw" style="border-color:rgba(255,59,59,.3);color:var(--danger);">${k}</span>`).join('')}</div></div>
+    </div>`;
+  }
+  out.innerHTML=html;
+}
+
+function saveGeneratedAd(i,encoded,svc,city){
+  const ad=JSON.parse(decodeURIComponent(encoded));
+  if(!state.savedAds)state.savedAds=[];
+  state.savedAds.unshift({...ad,service:svc,city,savedAt:new Date().toISOString()});
+  save();
+  event.target.classList.add('copied');event.target.textContent='Saved ✓';
+}
+
+function copyGadsFormat(i,encoded){
+  const ad=JSON.parse(decodeURIComponent(encoded));
+  const text=`=== GOOGLE ADS COPY ===\nHeadline 1: ${ad.h1}\nHeadline 2: ${ad.h2}\nHeadline 3: ${ad.h3}\nDescription: ${ad.desc}\n\nKEYWORDS:\n${(ad.keywords||[]).map(k=>`[${k}]`).join('\n')}`;
+  navigator.clipboard.writeText(text).catch(()=>{});
+  event.target.classList.add('copied');event.target.textContent='Copied ✓';setTimeout(()=>{event.target.classList.remove('copied');event.target.textContent='Copy for Google Ads';},2000);
+}
+
+async function generateKeywords(){
+  const svc=document.getElementById('kw-gen-service').value;
+  const tier=document.getElementById('kw-gen-tier').value;
+  const match=document.getElementById('kw-match').value;
+  const out=document.getElementById('gen-output');
+  out.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:40px 0;"><span class="spinner"></span> Generating keywords...</div>';
+  const cities=tier==='tier1'?state.settings.tier1:tier==='both'?[...state.settings.tier1,...state.settings.tier2]:state.settings.tier1?.slice(0,1);
+  const prompt=`You are a Google Ads keyword specialist for plumbing companies.
+
+Generate a comprehensive keyword list for:
+Service: ${svc}
+Cities: ${(cities||[]).join(', ')}
+Match type focus: ${match}
+
+Include:
+- High-intent buying keywords
+- Location-modified keywords
+- Problem-based keywords
+- Emergency/urgent keywords
+- Competitor comparison terms
+
+Respond ONLY with JSON, no markdown:
+{
+  "exact_match": ["keyword1","keyword2"],
+  "broad_match": ["keyword1","keyword2"],
+  "phrase_match": ["keyword1","keyword2"],
+  "negative_keywords": ["keyword1","keyword2"],
+  "long_tail": ["keyword1","keyword2"]
+}`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    const raw=data.content?.map(c=>c.text||'').join('');
+    const clean=raw.replace(/```json|```/g,'').trim();
+    const parsed=JSON.parse(clean);
+    renderGeneratedKeywords(parsed,svc);
+  }catch(e){
+    out.innerHTML=`<div style="color:var(--danger);font-family:var(--mono);font-size:12px;padding:20px;">Error: ${e.message}</div>`;
+  }
+}
+
+function renderGeneratedKeywords(data,svc){
+  const out=document.getElementById('gen-output');
+  const sections=[
+    {key:'exact_match',label:'Exact Match',color:'var(--accent)',fmt:k=>`[${k}]`},
+    {key:'broad_match',label:'Broad Match Modified',color:'var(--accent3)',fmt:k=>`+${k.split(' ').join(' +')}`},
+    {key:'phrase_match',label:'Phrase Match',color:'var(--warn)',fmt:k=>`"${k}"`},
+    {key:'long_tail',label:'Long-Tail',color:'#bb44ff',fmt:k=>k},
+    {key:'negative_keywords',label:'Negative Keywords',color:'var(--danger)',fmt:k=>`-${k}`},
+  ];
+  let html=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">Keywords for: <strong style="color:var(--text);">${svc}</strong></span>
+    <button class="btn btn-secondary btn-sm" onclick="importKeywordsToTracker(${encodeURIComponent(JSON.stringify(data))})">Import to Keyword Tracker</button>
+  </div>`;
+  sections.forEach(({key,label,color,fmt})=>{
+    const kws=data[key]||[];if(!kws.length)return;
+    const allText=kws.map(fmt).join('\n');
+    html+=`<div style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:${color};">${label} (${kws.length})</div>
+        <button class="copy-btn" onclick="copyText('${encodeURIComponent(allText)}',this)">Copy All</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        ${kws.map(k=>`<span style="background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:3px;font-family:var(--mono);font-size:11px;padding:3px 8px;color:${color};">${fmt(k)}</span>`).join('')}
+      </div>
+    </div>`;
+  });
+  out.innerHTML=html;
+}
+
+function importKeywordsToTracker(encoded){
+  const data=JSON.parse(decodeURIComponent(encoded));
+  const allKws=[...(data.exact_match||[]),...(data.long_tail||[])];
+  if(!state.keywords)state.keywords=[];
+  allKws.forEach(kw=>{
+    if(!state.keywords.find(k=>k.kw===kw)){
+      state.keywords.push({kw,svc:'',searches:0,cpc:0,conv:0,spend:0,qs:5});
+    }
+  });
+  save();alert(`${allKws.length} keywords added to Keyword Tracker.`);
+}
+
+function clearGenOutput(){document.getElementById('gen-output').innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:40px 0;">Configure and press Generate.</div>';}
+
+// ═══════════════════════════════════════
+// KEYWORDS TAB
+// ═══════════════════════════════════════
+const DEFAULT_KW=[
+  // ── HIGH VOLUME / BREAD & BUTTER ──
+  {kw:'plumber near me',svc:'emergency plumber',searches:1900,cpc:18,conv:0,spend:0,qs:7,tier:'$$',priority:'High'},
+  {kw:'emergency plumber San Luis Obispo',svc:'emergency plumber',searches:480,cpc:28,conv:0,spend:0,qs:7,tier:'$$',priority:'High'},
+  {kw:'plumber San Luis Obispo',svc:'emergency plumber',searches:390,cpc:22,conv:0,spend:0,qs:7,tier:'$$',priority:'High'},
+  {kw:'drain cleaning near me',svc:'drain cleaning',searches:590,cpc:16,conv:0,spend:0,qs:6,tier:'$',priority:'High'},
+  {kw:'drain cleaning San Luis Obispo',svc:'drain cleaning',searches:260,cpc:18,conv:0,spend:0,qs:6,tier:'$',priority:'High'},
+  {kw:'clogged drain plumber',svc:'drain cleaning',searches:320,cpc:14,conv:0,spend:0,qs:5,tier:'$',priority:'Medium'},
+  // ── WATER HEATERS ──
+  {kw:'water heater installation SLO',svc:'water heater installation',searches:320,cpc:35,conv:0,spend:0,qs:8,tier:'$$',priority:'High'},
+  {kw:'water heater replacement near me',svc:'water heater installation',searches:480,cpc:32,conv:0,spend:0,qs:7,tier:'$$',priority:'High'},
+  {kw:'water heater not working',svc:'water heater installation',searches:390,cpc:28,conv:0,spend:0,qs:6,tier:'$$',priority:'High'},
+  {kw:'water heater repair San Luis Obispo',svc:'water heater installation',searches:210,cpc:30,conv:0,spend:0,qs:7,tier:'$$',priority:'Medium'},
+  // ── TANKLESS (HIGH TICKET) ──
+  {kw:'tankless water heater installation',svc:'tankless water heater installation',searches:260,cpc:44,conv:0,spend:0,qs:5,tier:'$$$',priority:'High'},
+  {kw:'tankless water heater cost',svc:'tankless water heater installation',searches:480,cpc:38,conv:0,spend:0,qs:4,tier:'$$$',priority:'High'},
+  {kw:'tankless water heater installer near me',svc:'tankless water heater installation',searches:170,cpc:42,conv:0,spend:0,qs:5,tier:'$$$',priority:'High'},
+  {kw:'tankless water heater SLO',svc:'tankless water heater installation',searches:90,cpc:40,conv:0,spend:0,qs:5,tier:'$$$',priority:'Medium'},
+  // ── SEWER (HIGH TICKET / LOW COMPETITION) ──
+  {kw:'sewer line repair near me',svc:'sewer line repair',searches:390,cpc:52,conv:0,spend:0,qs:5,tier:'$$$$',priority:'High'},
+  {kw:'sewer line replacement San Luis Obispo',svc:'sewer line repair',searches:140,cpc:58,conv:0,spend:0,qs:5,tier:'$$$$',priority:'High'},
+  {kw:'trenchless sewer repair near me',svc:'trenchless sewer replacement',searches:210,cpc:65,conv:0,spend:0,qs:5,tier:'$$$$',priority:'High'},
+  {kw:'trenchless pipe lining SLO',svc:'trenchless sewer replacement',searches:70,cpc:60,conv:0,spend:0,qs:4,tier:'$$$$',priority:'Medium'},
+  {kw:'sewer camera inspection',svc:'sewer line repair',searches:260,cpc:35,conv:0,spend:0,qs:6,tier:'$$$',priority:'Medium'},
+  // ── REPIPING (HIGH TICKET / VERY LOW COMPETITION) ──
+  {kw:'whole home repiping San Luis Obispo',svc:'whole home repiping',searches:90,cpc:55,conv:0,spend:0,qs:4,tier:'$$$$',priority:'High'},
+  {kw:'repiping house near me',svc:'whole home repiping',searches:170,cpc:50,conv:0,spend:0,qs:4,tier:'$$$$',priority:'High'},
+  {kw:'copper pipe replacement',svc:'whole home repiping',searches:140,cpc:42,conv:0,spend:0,qs:5,tier:'$$$$',priority:'Medium'},
+  {kw:'PEX repiping contractor',svc:'whole home repiping',searches:110,cpc:48,conv:0,spend:0,qs:4,tier:'$$$$',priority:'Medium'},
+  // ── WATER SOFTENER (SLO HARD WATER = HIGH DEMAND) ──
+  {kw:'water softener installation San Luis Obispo',svc:'water softener installation',searches:170,cpc:38,conv:0,spend:0,qs:5,tier:'$$$',priority:'High'},
+  {kw:'water softener near me',svc:'water softener installation',searches:320,cpc:32,conv:0,spend:0,qs:5,tier:'$$$',priority:'High'},
+  {kw:'hard water treatment SLO County',svc:'water softener installation',searches:110,cpc:28,conv:0,spend:0,qs:5,tier:'$$$',priority:'Medium'},
+  {kw:'water conditioner installer',svc:'water softener installation',searches:90,cpc:30,conv:0,spend:0,qs:5,tier:'$$$',priority:'Medium'},
+  // ── HYDRO JETTING ──
+  {kw:'hydro jetting near me',svc:'hydro jetting',searches:260,cpc:30,conv:0,spend:0,qs:5,tier:'$$',priority:'Medium'},
+  {kw:'hydro jet drain cleaning SLO',svc:'hydro jetting',searches:90,cpc:28,conv:0,spend:0,qs:5,tier:'$$',priority:'Medium'},
+  {kw:'commercial drain cleaning service',svc:'hydro jetting',searches:170,cpc:35,conv:0,spend:0,qs:5,tier:'$$',priority:'Medium'},
+  // ── GAS LINE ──
+  {kw:'gas line installation near me',svc:'gas line installation',searches:210,cpc:42,conv:0,spend:0,qs:5,tier:'$$$',priority:'High'},
+  {kw:'gas line repair San Luis Obispo',svc:'gas line installation',searches:110,cpc:45,conv:0,spend:0,qs:5,tier:'$$$',priority:'High'},
+  {kw:'gas leak plumber',svc:'gas line installation',searches:170,cpc:38,conv:0,spend:0,qs:6,tier:'$$$',priority:'High'},
+  {kw:'BBQ gas line installation',svc:'gas line installation',searches:90,cpc:32,conv:0,spend:0,qs:5,tier:'$$',priority:'Medium'},
+  // ── LEAK DETECTION ──
+  {kw:'water leak detection near me',svc:'water leak detection',searches:320,cpc:35,conv:0,spend:0,qs:5,tier:'$$',priority:'High'},
+  {kw:'slab leak repair SLO',svc:'water leak detection',searches:140,cpc:52,conv:0,spend:0,qs:5,tier:'$$$',priority:'High'},
+  {kw:'hidden water leak detection',svc:'water leak detection',searches:170,cpc:38,conv:0,spend:0,qs:5,tier:'$$',priority:'Medium'},
+  // ── BURST PIPE ──
+  {kw:'burst pipe repair near me',svc:'burst pipe repair',searches:390,cpc:32,conv:0,spend:0,qs:6,tier:'$$',priority:'High'},
+  {kw:'broken pipe repair San Luis Obispo',svc:'burst pipe repair',searches:140,cpc:28,conv:0,spend:0,qs:6,tier:'$$',priority:'High'},
+  // ── ADU & REMODEL (YOUR EDGE) ──
+  {kw:'ADU plumbing contractor',svc:'ADU plumbing',searches:110,cpc:42,conv:0,spend:0,qs:4,tier:'$$$$',priority:'High'},
+  {kw:'ADU plumber San Luis Obispo',svc:'ADU plumbing',searches:70,cpc:40,conv:0,spend:0,qs:4,tier:'$$$$',priority:'High'},
+  {kw:'bathroom remodel plumber near me',svc:'bathroom remodel plumbing',searches:210,cpc:35,conv:0,spend:0,qs:5,tier:'$$$',priority:'High'},
+  {kw:'bathroom plumbing rough in',svc:'bathroom remodel plumbing',searches:140,cpc:32,conv:0,spend:0,qs:5,tier:'$$$',priority:'Medium'},
+  {kw:'garage conversion plumbing',svc:'ADU plumbing',searches:90,cpc:38,conv:0,spend:0,qs:4,tier:'$$$$',priority:'Medium'},
+  // ── BACKFLOW / COMMERCIAL RECURRING ──
+  {kw:'backflow preventer testing near me',svc:'backflow preventer testing',searches:170,cpc:28,conv:0,spend:0,qs:5,tier:'$$',priority:'Medium'},
+  {kw:'backflow certification San Luis Obispo',svc:'backflow preventer testing',searches:90,cpc:25,conv:0,spend:0,qs:5,tier:'$$',priority:'Medium'},
+  {kw:'commercial plumbing maintenance',svc:'backflow preventer testing',searches:140,cpc:38,conv:0,spend:0,qs:5,tier:'$$$',priority:'Medium'},
+];
+function renderKeywords(){
+  if(!state.keywords||!state.keywords.length)state.keywords=DEFAULT_KW.map(k=>({...k}));
+  const tbody=document.getElementById('keyword-tbody');
+  tbody.innerHTML=state.keywords.map((k,i)=>{
+    const qs=parseInt(k.qs)||0;
+    const qsCls=qs>=7?'qs-good':qs>=5?'qs-mid':'qs-bad';
+    const wasted=k.conv==0&&k.spend>0;
+    const priorityTag=k.priority==='High'?'<span class="tag tag-red">High</span>':k.priority==='Medium'?'<span class="tag tag-yellow">Med</span>':'<span class="tag">Low</span>';
+    const tierColor=k.tier==='$$$$'?'var(--accent3)':k.tier==='$$$'?'var(--warn)':k.tier==='$$'?'var(--accent)':'var(--muted)';
+    const tierTag=k.tier?`<span style="font-family:var(--mono);font-size:12px;font-weight:700;color:${tierColor};">${k.tier||''}</span>`:'—';
+    return `<tr>
+      <td><input style="background:transparent;border:none;color:var(--text);font-size:13px;width:210px;" value="${k.kw}" onchange="updateKw(${i},'kw',this.value)"/></td>
+      <td class="mono" style="font-size:11px;color:var(--muted);">${k.svc}</td>
+      <td>${priorityTag}</td>
+      <td>${tierTag}</td>
+      <td class="mono">${(k.searches||0).toLocaleString()}</td>
+      <td class="mono">$${k.cpc||0}</td>
+      <td class="mono"><input style="background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:13px;width:45px;text-align:right;" type="number" value="${k.conv}" onchange="updateKw(${i},'conv',this.value)"/></td>
+      <td class="mono">$<input style="background:transparent;border:none;color:var(--text);font-family:var(--mono);font-size:13px;width:55px;" type="number" value="${k.spend}" onchange="updateKw(${i},'spend',this.value)"/></td>
+      <td><span class="quality-score ${qsCls}"><input style="background:transparent;border:none;color:inherit;font-family:var(--mono);font-size:11px;font-weight:600;width:22px;text-align:center;" type="number" min="1" max="10" value="${k.qs}" onchange="updateKw(${i},'qs',this.value)"/></span></td>
+      <td>${wasted?'<span class="tag tag-red">Wasted</span>':qs<5?'<span class="tag tag-orange">Low QS</span>':'<span class="tag tag-green">OK</span>'}</td>
+      <td><button onclick="removeKw(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;">×</button></td>
+    </tr>`;
+  }).join('');
+  const wasted=state.keywords.filter(k=>parseInt(k.conv)===0&&parseFloat(k.spend)>0);
+  document.getElementById('wasted-list').innerHTML=wasted.length
+    ?wasted.map(k=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;"><span>${k.kw}</span><span class="tag tag-red">$${k.spend} wasted</span></div>`).join('')
+    :'<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">No wasted spend.</div>';
+  const lowQs=state.keywords.filter(k=>parseInt(k.qs)<5);
+  document.getElementById('low-qs-list').innerHTML=lowQs.length
+    ?lowQs.map(k=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;"><span>${k.kw}</span><span class="quality-score qs-bad">QS${k.qs}</span></div>`).join('')
+    :'<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">All QS acceptable.</div>';
+}
+function updateKw(i,f,v){state.keywords[i][f]=v;save();setTimeout(()=>renderKeywords(),100);}
+function removeKw(i){state.keywords.splice(i,1);save();renderKeywords();}
+function addKeywordRow(){if(!state.keywords)state.keywords=[];state.keywords.push({kw:'new keyword',svc:'',searches:0,cpc:0,conv:0,spend:0,qs:5});save();renderKeywords();}
+
+// ═══════════════════════════════════════
+// GOOGLE ADS TAB
+// ═══════════════════════════════════════
+function renderGadsTab(){
+  if(state.gadsData)renderGadsData(state.gadsData);
+}
+function connectGoogleAds(){
+  alert('Google Ads OAuth requires a server backend. Use Option A (Google Ads Script) or Option B (CSV paste) below — both get your data into this dashboard within minutes.');
+}
+function loadDemoGadsData(){
+  const demo={
+    spend:4280,impressions:18400,clicks:312,conversions:28,
+    campaigns:[
+      {name:'Water Heater - SLO',spend:1840,impressions:7200,clicks:128,conv:14,cpl:131,ctr:1.78,cpc:14.38},
+      {name:'Drain Cleaning - All Cities',spend:960,impressions:6100,clicks:98,conv:8,cpl:120,ctr:1.61,cpc:9.80},
+      {name:'Tankless WH - Tier1',spend:820,impressions:3200,clicks:54,conv:4,cpl:205,ctr:1.69,cpc:15.19},
+      {name:'Emergency Plumber',spend:660,impressions:1900,clicks:32,conv:2,cpl:330,ctr:1.68,cpc:20.63},
+    ],
+    auction:[
+      {comp:'Griffin Plumbing',impShare:68,overlapRate:72,posAbove:41},
+      {comp:"Jerry's Plumbing",impShare:55,overlapRate:61,posAbove:28},
+      {comp:"Wighton's",impShare:44,overlapRate:48,posAbove:19},
+      {comp:'SLO Pro Plumbing',impShare:31,overlapRate:34,posAbove:12},
+    ],
+    keywords:[
+      {kw:'water heater installation SLO',match:'Exact',imp:2100,clicks:44,spend:616,conv:6,cpl:103,qs:8},
+      {kw:'plumber near me',match:'Broad',imp:3200,clicks:71,spend:497,conv:5,cpl:99,qs:7},
+      {kw:'drain cleaning san luis obispo',match:'Phrase',imp:1800,clicks:38,spend:342,conv:4,cpl:86,qs:9},
+      {kw:'tankless water heater cost',match:'Broad',imp:980,clicks:18,spend:277,conv:1,cpl:277,qs:4},
+      {kw:'emergency plumber arroyo grande',match:'Exact',imp:440,clicks:12,spend:248,conv:0,cpl:0,qs:6},
+    ]
+  };
+  state.gadsData=demo;save();
+  renderGadsData(demo);
+}
+
+function renderGadsData(d){
+  document.getElementById('gads-data-area').style.display='block';
+  document.getElementById('gads-dot').className='connect-dot dot-connected';
+  document.getElementById('gads-status-text').textContent='Connected (demo data)';
+  document.getElementById('gads-spend').textContent='$'+d.spend.toLocaleString();
+  document.getElementById('gads-imp').textContent=(d.impressions/1000).toFixed(1)+'K';
+  document.getElementById('gads-clicks').textContent=d.clicks;
+  document.getElementById('gads-conv').textContent=d.conversions;
+  document.getElementById('gads-cpl').textContent='$'+Math.round(d.spend/d.conversions);
+  document.getElementById('gads-cpc').textContent='$'+((d.spend/d.clicks)||0).toFixed(2);
+  document.getElementById('gads-campaigns').innerHTML=(d.campaigns||[]).map(c=>`<tr>
+    <td>${c.name}</td><td class="mono">$${c.spend}</td><td class="mono">${c.impressions.toLocaleString()}</td>
+    <td class="mono">${c.clicks}</td><td class="mono">${c.conv}</td>
+    <td class="mono ${c.cpl>250?'down':c.cpl>150?'neutral':'up'}">$${c.cpl}</td>
+    <td class="mono">${c.ctr}%</td><td class="mono">$${c.cpc}</td>
+  </tr>`).join('');
+  document.getElementById('auction-insights').innerHTML=`<table>
+    <thead><tr><th>Competitor</th><th>Impression Share</th><th>Overlap Rate</th><th>Position Above Rate</th></tr></thead>
+    <tbody>${(d.auction||[]).map(a=>`<tr>
+      <td><strong>${a.comp}</strong></td>
+      <td><div style="display:flex;align-items:center;gap:8px;"><div style="width:100px;background:var(--border);height:4px;border-radius:2px;"><div style="width:${a.impShare}%;height:4px;background:var(--accent2);border-radius:2px;"></div></div><span class="mono" style="font-size:11px;">${a.impShare}%</span></div></td>
+      <td class="mono">${a.overlapRate}%</td>
+      <td class="mono ${a.posAbove>30?'down':'neutral'}">${a.posAbove}%</td>
+    </tr>`).join('')}
+    </tbody></table>`;
+  document.getElementById('gads-keywords').innerHTML=(d.keywords||[]).map(k=>`<tr>
+    <td>${k.kw}</td><td><span class="tag tag-blue">${k.match}</span></td>
+    <td class="mono">${k.imp.toLocaleString()}</td><td class="mono">${k.clicks}</td>
+    <td class="mono">$${k.spend}</td><td class="mono">${k.conv}</td>
+    <td class="mono ${k.cpl>200?'down':k.cpl>100?'neutral':'up'}">${k.cpl?'$'+k.cpl:'—'}</td>
+    <td><span class="quality-score ${k.qs>=7?'qs-good':k.qs>=5?'qs-mid':'qs-bad'}">${k.qs}</span></td>
+  </tr>`).join('');
+}
+
+function importGadsKeywords(){
+  if(!state.gadsData)return;
+  let added=0;
+  (state.gadsData.keywords||[]).forEach(k=>{
+    if(!state.keywords)state.keywords=[];
+    if(!state.keywords.find(kw=>kw.kw===k.kw)){
+      state.keywords.push({kw:k.kw,svc:'',searches:k.imp,cpc:Math.round(k.spend/k.clicks)||0,conv:k.conv,spend:k.spend,qs:k.qs});
+      added++;
+    }
+  });
+  save();alert(`${added} keywords imported to Keyword Tracker.`);
+}
+
+function generateGadsScript(){
+  const script=`// MPP Ad Intelligence — Google Ads Performance Export Script
+// Paste into Google Ads > Tools > Scripts > New Script
+// Schedule: Weekly
+
+function main() {
+  var dateRange = 'LAST_30_DAYS';
+  var emailTo = '${state.settings.name||'your@email.com'}';
+  
+  var report = AdsApp.report(
+    'SELECT CampaignName, Impressions, Clicks, Cost, Conversions, AverageCpc, Ctr ' +
+    'FROM CAMPAIGN_PERFORMANCE_REPORT ' +
+    'DURING ' + dateRange
+  );
+  
+  var kwReport = AdsApp.report(
+    'SELECT Criteria, KeywordMatchType, Impressions, Clicks, Cost, Conversions, QualityScore ' +
+    'FROM KEYWORDS_PERFORMANCE_REPORT ' +
+    'WHERE Status = ENABLED ' +
+    'DURING ' + dateRange
+  );
+  
+  var rows = report.rows();
+  var csvData = 'Campaign,Impressions,Clicks,Cost,Conversions,AvgCPC,CTR\\n';
+  while (rows.hasNext()) {
+    var row = rows.next();
+    csvData += [row['CampaignName'],row['Impressions'],row['Clicks'],
+      row['Cost'],row['Conversions'],row['AverageCpc'],row['Ctr']].join(',') + '\\n';
+  }
+  
+  var kwRows = kwReport.rows();
+  var kwCsv = 'Keyword,MatchType,Impressions,Clicks,Cost,Conversions,QualityScore\\n';
+  while (kwRows.hasNext()) {
+    var r = kwRows.next();
+    kwCsv += [r['Criteria'],r['KeywordMatchType'],r['Impressions'],
+      r['Clicks'],r['Cost'],r['Conversions'],r['QualityScore']].join(',') + '\\n';
+  }
+  
+  MailApp.sendEmail(emailTo, 'MPP Ad Data Export - ' + new Date().toDateString(),
+    'Campaign Data:\\n' + csvData + '\\n\\nKeyword Data:\\n' + kwCsv);
+    
+  Logger.log('Export sent to ' + emailTo);
+}`;
+  document.getElementById('gads-script-output').style.display='block';
+  document.getElementById('gads-script-code').textContent=script;
+}
+
+function copyScript(){
+  const text=document.getElementById('gads-script-code').textContent;
+  navigator.clipboard.writeText(text).catch(()=>{});
+  event.target.classList.add('copied');event.target.textContent='Copied ✓';
+  setTimeout(()=>{event.target.classList.remove('copied');event.target.textContent='Copy';},2000);
+}
+
+function parseCsvPaste(){
+  const raw=document.getElementById('csv-paste').value.trim();
+  if(!raw){alert('Paste CSV data first.');return;}
+  const lines=raw.split('\n').filter(Boolean);
+  const headers=lines[0].split(',').map(h=>h.trim().toLowerCase());
+  const kwIdx=headers.findIndex(h=>h.includes('keyword')||h.includes('criteria'));
+  const convIdx=headers.findIndex(h=>h.includes('conv'));
+  const spendIdx=headers.findIndex(h=>h.includes('cost')||h.includes('spend'));
+  const qsIdx=headers.findIndex(h=>h.includes('quality'));
+  let added=0;
+  lines.slice(1).forEach(line=>{
+    const cols=line.split(',');
+    const kw=kwIdx>=0?cols[kwIdx]?.trim():'';
+    if(!kw)return;
+    if(!state.keywords)state.keywords=[];
+    if(!state.keywords.find(k=>k.kw===kw)){
+      state.keywords.push({
+        kw,svc:'',searches:0,cpc:0,
+        conv:convIdx>=0?parseInt(cols[convIdx])||0:0,
+        spend:spendIdx>=0?parseFloat(cols[spendIdx])||0:0,
+        qs:qsIdx>=0?parseInt(cols[qsIdx])||5:5
+      });
+      added++;
+    }
+  });
+  save();alert(`${added} keywords imported from CSV.`);
+}
+
+// ═══════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════
+function renderRawResults(results){
+  const el=document.getElementById('raw-results');
+  if(!results.length){el.innerHTML='<span style="color:var(--muted)">No results.</span>';return;}
+  const grouped={};
+  results.forEach(r=>{const k=`${r.city} — ${r.service}`;if(!grouped[k])grouped[k]=[];grouped[k].push(r);});
+  let html='';
+  Object.entries(grouped).forEach(([key,ads])=>{
+    html+=`<div style="margin-bottom:14px;"><div style="font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">${key}</div>`;
+    ads.forEach(ad=>{
+      const badge=ad.isOurs?`<span class="tag tag-green">YOU</span>`:ad.detectedName?`<span class="tag tag-orange">${ad.detectedName.split(' ')[0]}</span>`:`<span class="tag" style="background:rgba(255,255,255,.05);color:var(--muted);">Other</span>`;
+      html+=`<div style="display:flex;gap:10px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--border);">
+        <div class="mono" style="color:var(--muted);width:24px;text-align:right;font-size:11px;">#${ad.position}</div>
+        ${badge}
+        <div><div style="font-size:13px;">${ad.title}</div><div class="mono" style="font-size:10px;color:var(--muted);">${ad.url}</div></div>
+      </div>`;
+    });
+    html+='</div>';
+  });
+  el.innerHTML=html;
+}
+
+function copyText(encoded,btn){
+  const text=decodeURIComponent(encoded);
+  navigator.clipboard.writeText(text).catch(()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);});
+  if(btn){btn.classList.add('copied');btn.textContent='Copied ✓';setTimeout(()=>{btn.classList.remove('copied');btn.textContent='Copy All';},2000);}
+}
+function updateLastRun(){const el=document.getElementById('last-run-label');if(state.lastScanDate)el.textContent='Last scan: '+new Date(state.lastScanDate).toLocaleString();}
+
+// ═══════════════════════════════════════
+// OPEN TERRITORY
+// ═══════════════════════════════════════
+function renderTerritoryMap(){
+  const results=state.scanResults||[];
+  const svcFilter=document.getElementById('territory-svc-filter')?.value||'all';
+  const statusFilter=document.getElementById('territory-filter')?.value||'all';
+  // Populate service filter
+  const svcEl=document.getElementById('territory-svc-filter');
+  if(svcEl&&svcEl.options.length<=1){
+    (state.settings.services||[]).forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;svcEl.appendChild(o);});
+  }
+  const allCities=[...(state.settings.tier1||[]),...(state.settings.tier2||[])];
+  const allServices=state.settings.services||[];
+  // Build matrix from scan results
+  const matrix={};
+  allCities.forEach(city=>{
+    allServices.forEach(svc=>{
+      const k=`${city}|${svc}`;
+      const ads=results.filter(r=>r.city===city&&r.service===svc);
+      const compAds=ads.filter(r=>!r.isOurs);
+      let status,label,color;
+      if(!ads.length){status='unscanned';label='Not scanned';color='var(--muted)';}
+      else if(compAds.length===0){status='open';label='🟢 Open Territory';color='var(--accent3)';}
+      else if(compAds.length<=2){status='weak';label='🟡 Weak';color='var(--warn)';}
+      else{status='contested';label='🔴 Contested';color='var(--danger)';}
+      matrix[k]={city,svc,status,label,compCount:compAds.length,ads};
+    });
+  });
+  // Filter
+  const entries=Object.values(matrix).filter(e=>{
+    if(svcFilter!=='all'&&e.svc!==svcFilter)return false;
+    if(statusFilter!=='all'&&e.status!==statusFilter)return false;
+    if(e.status==='unscanned')return false;
+    return true;
+  });
+  // Render grid
+  const mapEl=document.getElementById('territory-map');
+  if(!entries.length){
+    mapEl.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:24px 0;">No scan data yet. Run a scan or load demo data.</div>';
+  } else {
+    // Group by city for compact display
+    const bySvc={};
+    const services=[...new Set(entries.map(e=>e.svc))].slice(0,8);
+    const cities=[...new Set(entries.map(e=>e.city))];
+    let html=`<div style="overflow-x:auto"><table><thead><tr><th>City</th>`;
+    services.forEach(s=>{ html+=`<th style="font-size:10px;max-width:90px;">${s.replace(' installation','').replace(' CA','').substring(0,14)}</th>`; });
+    html+=`</tr></thead><tbody>`;
+    cities.forEach(city=>{
+      html+=`<tr><td style="font-size:12px;white-space:nowrap;">${city.replace(' CA','')}</td>`;
+      services.forEach(svc=>{
+        const e=matrix[`${city}|${svc}`];
+        if(!e||e.status==='unscanned'){html+=`<td style="color:var(--muted);font-size:11px;">—</td>`;return;}
+        const bg=e.status==='open'?'rgba(57,255,20,.12)':e.status==='weak'?'rgba(255,170,0,.1)':'rgba(255,59,59,.08)';
+        const icon=e.status==='open'?'🟢':e.status==='weak'?'🟡':'🔴';
+        html+=`<td style="background:${bg};border-radius:3px;text-align:center;font-size:14px;" title="${e.label} — ${e.compCount} competitor ads">${icon}</td>`;
+      });
+      html+=`</tr>`;
+    });
+    html+=`</tbody></table></div>`;
+    html+=`<div style="margin-top:12px;display:flex;gap:20px;font-size:12px;color:var(--muted);">
+      <span>🟢 Open — no competitor ads</span>
+      <span>🟡 Weak — 1–2 competitor ads</span>
+      <span>🔴 Contested — 3+ competitors</span>
+      <span>— Not yet scanned</span>
+    </div>`;
+    mapEl.innerHTML=html;
+  }
+  // Open territory list
+  const open=Object.values(matrix).filter(e=>e.status==='open').sort((a,b)=>a.city.localeCompare(b.city));
+  const weak=Object.values(matrix).filter(e=>e.status==='weak').sort((a,b)=>a.city.localeCompare(b.city));
+  document.getElementById('open-territory-list').innerHTML=open.length
+    ?open.map(e=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+        <div><strong>${e.city.replace(' CA','')}</strong> <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">${e.svc}</span></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="tag tag-green">$3–8/click est.</span>
+          <button class="btn btn-green btn-sm" onclick="quickGenAd('${e.svc}','${e.city}')">Gen Ad</button>
+        </div>
+      </div>`).join('')
+    :'<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">No open territory found — run a scan.</div>';
+  document.getElementById('weak-territory-list').innerHTML=weak.length
+    ?weak.map(e=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+        <div><strong>${e.city.replace(' CA','')}</strong> <span style="font-family:var(--mono);font-size:11px;color:var(--muted);">${e.svc}</span></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="tag tag-yellow">${e.compCount} competitor${e.compCount===1?'':'s'}</span>
+          <button class="btn btn-secondary btn-sm" onclick="quickGenAd('${e.svc}','${e.city}')">Gen Ad</button>
+        </div>
+      </div>`).join('')
+    :'<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">No weak competition markets found.</div>';
+}
+
+function loadDemoTerritory(){
+  // Inject demo scan results covering most cities
+  const cities=(state.settings.tier1||[]).concat(state.settings.tier2||[]);
+  const services=(state.settings.services||[]).slice(0,6);
+  const demoComps=['Griffin Plumbing',"Jerry's Plumbing","Wighton's"];
+  const results=[];
+  cities.forEach(city=>{
+    services.forEach(svc=>{
+      const roll=Math.random();
+      // ~25% open, ~35% weak, ~40% contested
+      if(roll<0.25){
+        // open — only our ad maybe
+        if(Math.random()>0.5) results.push({city,service:svc,position:1,title:`${state.settings.name} — ${svc}`,url:state.settings.website,snippet:'',isOurs:true,detectedName:null,scannedAt:new Date().toISOString()});
+      } else if(roll<0.60){
+        // weak — 1-2 competitor ads
+        const n=1+Math.floor(Math.random()*2);
+        for(let i=0;i<n;i++) results.push({city,service:svc,position:i+1,title:`${demoComps[i%demoComps.length]} — ${svc}`,url:'competitor.com',snippet:'',isOurs:false,detectedName:demoComps[i%demoComps.length],scannedAt:new Date().toISOString()});
+      } else {
+        // contested — 3-5 ads
+        const n=3+Math.floor(Math.random()*2);
+        const youPos=Math.floor(Math.random()*n);
+        for(let i=0;i<n;i++){
+          const isYou=i===youPos;
+          results.push({city,service:svc,position:i+1,title:isYou?`${state.settings.name} — ${svc}`:`${demoComps[i%demoComps.length]} — ${svc}`,url:isYou?state.settings.website:'competitor.com',snippet:'',isOurs:isYou,detectedName:isYou?null:demoComps[i%demoComps.length],scannedAt:new Date().toISOString()});
+        }
+      }
+    });
+  });
+  state.scanResults=results;
+  state.scanCount=(state.scanCount||0)+1;
+  state.lastScanDate=new Date().toISOString();
+  save();
+  renderTerritoryMap();
+  renderDashboard();
+  updateLastRun();
+}
+
+function quickGenAd(svc,city){
+  // Switch to generator tab and pre-fill
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab')[5].classList.add('active');
+  document.getElementById('panel-generator').classList.add('active');
+  populateGeneratorDropdowns();
+  setTimeout(()=>{
+    const svcEl=document.getElementById('gen-service');
+    const cityEl=document.getElementById('gen-city');
+    if(svcEl) Array.from(svcEl.options).forEach((o,i)=>{if(o.value===svc)svcEl.selectedIndex=i;});
+    if(cityEl) Array.from(cityEl.options).forEach((o,i)=>{if(o.value===city)cityEl.selectedIndex=i;});
+  },100);
+}
+
+// ═══════════════════════════════════════
+// REVIEWS
+// ═══════════════════════════════════════
+function populateReviewTab(){
+  // Pre-fill saved scores
+  const rv=state.reviewData||{};
+  if(rv.google) document.getElementById('rev-google').value=rv.google;
+  if(rv.googleCount) document.getElementById('rev-google-count').value=rv.googleCount;
+  if(rv.yelp) document.getElementById('rev-yelp').value=rv.yelp;
+  if(rv.yelpCount) document.getElementById('rev-yelp-count').value=rv.yelpCount;
+  if(rv.angi) document.getElementById('rev-angi').value=rv.angi;
+  if(rv.angiCount) document.getElementById('rev-angi-count').value=rv.angiCount;
+  if(rv.fb) document.getElementById('rev-fb').value=rv.fb;
+  if(rv.fbCount) document.getElementById('rev-fb-count').value=rv.fbCount;
+  // Competitor inputs
+  const compEl=document.getElementById('comp-review-inputs');
+  const comps=Object.keys(state.discoveredCompetitors||{}).concat(state.settings.competitors||[]).filter((v,i,a)=>a.indexOf(v)===i).slice(0,6);
+  if(!comps.length){compEl.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Run a scan or add competitors in Settings first.</div>';return;}
+  compEl.innerHTML=comps.map(c=>{
+    const saved=(state.compReviews||{})[c]||{};
+    return `<div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+      <div style="font-size:13px;font-weight:500;margin-bottom:6px;">${c}</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="number" min="1" max="5" step="0.1" placeholder="Google ★" style="width:90px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:12px;padding:5px 8px;" value="${saved.google||''}" id="cr-google-${c.replace(/[^a-z]/gi,'')}" />
+        <input type="number" placeholder="# reviews" style="width:90px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:12px;padding:5px 8px;" value="${saved.googleCount||''}" id="cr-count-${c.replace(/[^a-z]/gi,'')}" />
+      </div>
+    </div>`;
+  }).join('');
+  renderReviewLeaderboard();
+}
+
+function saveReviewScores(){
+  if(!state.reviewData)state.reviewData={};
+  state.reviewData.google=parseFloat(document.getElementById('rev-google').value)||0;
+  state.reviewData.googleCount=parseInt(document.getElementById('rev-google-count').value)||0;
+  state.reviewData.yelp=parseFloat(document.getElementById('rev-yelp').value)||0;
+  state.reviewData.yelpCount=parseInt(document.getElementById('rev-yelp-count').value)||0;
+  state.reviewData.angi=parseFloat(document.getElementById('rev-angi').value)||0;
+  state.reviewData.angiCount=parseInt(document.getElementById('rev-angi-count').value)||0;
+  state.reviewData.fb=parseFloat(document.getElementById('rev-fb').value)||0;
+  state.reviewData.fbCount=parseInt(document.getElementById('rev-fb-count').value)||0;
+  save(); renderReviewLeaderboard();
+}
+
+function saveCompReviews(){
+  if(!state.compReviews)state.compReviews={};
+  const comps=Object.keys(state.discoveredCompetitors||{}).concat(state.settings.competitors||[]).filter((v,i,a)=>a.indexOf(v)===i).slice(0,6);
+  comps.forEach(c=>{
+    const key=c.replace(/[^a-z]/gi,'');
+    const gEl=document.getElementById(`cr-google-${key}`);
+    const cEl=document.getElementById(`cr-count-${key}`);
+    if(gEl)state.compReviews[c]={google:parseFloat(gEl.value)||0,googleCount:parseInt(cEl?.value)||0};
+  });
+  save(); renderReviewLeaderboard();
+}
+
+function renderReviewLeaderboard(){
+  const el=document.getElementById('review-leaderboard');
+  const rv=state.reviewData||{};
+  const myGoogle=rv.google||0;
+  const myCount=rv.googleCount||0;
+  if(!myGoogle){el.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Enter your review scores above and click Save.</div>';return;}
+  // Build all entries
+  const entries=[{name:state.settings.name||'MPP',google:myGoogle,count:myCount,isYou:true}];
+  Object.entries(state.compReviews||{}).forEach(([name,d])=>{if(d.google)entries.push({name,google:d.google,count:d.googleCount||0,isYou:false});});
+  entries.sort((a,b)=>b.google-a.google);
+  const maxCount=Math.max(...entries.map(e=>e.count),1);
+  el.innerHTML=`<table><thead><tr><th>Rank</th><th>Company</th><th>Google Rating</th><th>Review Count</th><th>Volume Bar</th><th>Vs You</th></tr></thead><tbody>`+
+  entries.map((e,i)=>{
+    const diff=e.isYou?null:(e.google-myGoogle).toFixed(1);
+    const badge=e.isYou?'<span class="tag tag-green">YOU</span>':
+      parseFloat(diff)>0?`<span class="tag tag-red">${diff} higher</span>`:
+      parseFloat(diff)<0?`<span class="tag tag-green">${Math.abs(diff)} lower</span>`:'<span class="tag">Tied</span>';
+    const stars='★'.repeat(Math.floor(e.google))+'☆'.repeat(5-Math.floor(e.google));
+    return `<tr style="${e.isYou?'background:rgba(57,255,20,.04);':''}">
+      <td class="mono">#${i+1}</td>
+      <td><strong>${e.name}</strong></td>
+      <td><span style="color:var(--warn);font-size:14px;">${stars}</span> <span class="mono" style="font-size:12px;">${e.google}</span></td>
+      <td class="mono">${e.count.toLocaleString()}</td>
+      <td><div style="width:100px;background:var(--border);height:4px;border-radius:2px;"><div style="width:${Math.round((e.count/maxCount)*100)}%;height:4px;background:${e.isYou?'var(--accent3)':'var(--accent2)'};border-radius:2px;"></div></div></td>
+      <td>${e.isYou?'—':badge}</td>
+    </tr>`;
+  }).join('')+'</tbody></table>';
+  // Ad copy weapons
+  const weaponEl=document.getElementById('review-weapons');
+  const rv2=state.reviewData||{};
+  const weapons=[];
+  if(rv2.google>=4.5&&rv2.googleCount>=20) weapons.push(`"${rv2.google}★ on Google (${rv2.googleCount}+ reviews)" — Use in headline 3`);
+  if(rv2.googleCount>=50) weapons.push(`"Trusted by ${rv2.googleCount}+ SLO families" — Use as description hook`);
+  const beaten=entries.filter(e=>!e.isYou&&e.google<myGoogle);
+  if(beaten.length) weapons.push(`You outrank ${beaten.map(e=>e.name.split(' ')[0]).join(', ')} on reviews — use "#1 rated plumber in SLO" if accurate`);
+  if(rv2.yelp>=4.5) weapons.push(`"${rv2.yelp}★ on Yelp" — strong trust signal for Yelp users searching Google`);
+  weaponEl.innerHTML=weapons.length
+    ?weapons.map(w=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);">
+        <span style="color:var(--accent3);font-size:18px;">✦</span>
+        <div style="font-size:13px;">${w}</div>
+      </div>`).join('')
+    :'<div style="color:var(--muted);font-family:var(--mono);font-size:12px;">Enter your review scores to generate ad copy weapons.</div>';
+}
+
+// ═══════════════════════════════════════
+// WEEKLY REPORT
+// ═══════════════════════════════════════
+async function generateWeeklyReport(){
+  const out=document.getElementById('weekly-report-output');
+  out.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:12px;text-align:center;padding:40px 0;"><span class="spinner"></span> Generating your weekly report with AI...</div>';
+  const results=state.scanResults||[];
+  const ourAds=results.filter(r=>r.isOurs);
+  const avgPos=ourAds.length?(ourAds.reduce((a,b)=>a+b.position,0)/ourAds.length).toFixed(1):'unknown';
+  const impShare=results.length?Math.round((ourAds.length/results.length)*100):0;
+  const comps=Object.entries(state.discoveredCompetitors||{}).sort((a,b)=>b[1].count-a[1].count).slice(0,5);
+  // Open territory count
+  const allCities=[...(state.settings.tier1||[]),...(state.settings.tier2||[])];
+  let openCount=0,weakCount=0;
+  allCities.forEach(city=>{
+    (state.settings.services||[]).forEach(svc=>{
+      const ads=results.filter(r=>r.city===city&&r.service===svc&&!r.isOurs);
+      if(results.filter(r=>r.city===city&&r.service===svc).length>0){
+        if(ads.length===0)openCount++;
+        else if(ads.length<=2)weakCount++;
+      }
+    });
+  });
+  const wasted=(state.keywords||[]).filter(k=>parseInt(k.conv)===0&&parseFloat(k.spend)>0);
+  const cpl=state.settings.cpl||{};
+  const prompt=`You are a senior Google Ads strategist. Write a concise Monday morning intelligence report for ${state.settings.name||'Modern Perspective Plumbing'}, a plumbing company in San Luis Obispo, CA.
+
+Data from this week's scan:
+- Average ad position: ${avgPos}
+- Impression share: ${impShare}%
+- Open territory (no competitor ads): ${openCount} city+service combos
+- Weak competition markets: ${weakCount} city+service combos
+- Top competitors by ad appearances: ${comps.map(([n,d])=>`${n} (${d.count} appearances)`).join(', ')||'None detected yet'}
+- Wasted spend keywords: ${wasted.length} keywords with $0 conversions
+- CPL data: ${Object.entries(cpl).filter(([,v])=>v>0).map(([s,v])=>`${s}: $${v}`).join(', ')||'Not entered'}
+
+Write a report with these sections:
+1. WEEK AT A GLANCE (3 bullet points max)
+2. BIGGEST OPPORTUNITY THIS WEEK (1 specific action with city + service)
+3. COMPETITOR WATCH (what to watch)
+4. THIS WEEK'S 3 ACTION ITEMS (specific, numbered, actionable)
+5. BUDGET RECOMMENDATION (where to shift spend)
+
+Keep it tight — this is a Monday morning briefing, not a novel. Use plain language, no jargon.`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    const text=data.content?.map(c=>c.text||'').join('')||'';
+    renderWeeklyReport(text);
+  }catch(e){
+    out.innerHTML=`<div style="color:var(--danger);font-family:var(--mono);font-size:12px;padding:20px;">Error generating report: ${e.message}</div>`;
+  }
+}
+
+function renderWeeklyReport(text){
+  const out=document.getElementById('weekly-report-output');
+  const date=new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const lines=text.split('\n');
+  let html=`<div id="printable-report" style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:28px;max-width:800px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid var(--accent);">
+      <div>
+        <div style="font-family:var(--display);font-size:28px;letter-spacing:3px;color:var(--accent);">WEEKLY INTEL REPORT</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px;">${state.settings.name||'MPP'} — ${date}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);">Scan #${state.scanCount||1}</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);">${state.scanResults?.length||0} data points</div>
+      </div>
+    </div>`;
+  // Format the AI text
+  let inList=false;
+  lines.forEach(line=>{
+    const trimmed=line.trim();
+    if(!trimmed){html+='<div style="height:12px;"></div>';return;}
+    if(/^[0-9]+\.|^#{1,3}\s|^[A-Z\s]{4,}:/.test(trimmed)){
+      if(inList){html+='</div>';inList=false;}
+      html+=`<div style="font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin:16px 0 8px;">${trimmed}</div>`;
+    } else if(trimmed.startsWith('-')||trimmed.startsWith('•')){
+      if(!inList){html+='<div style="padding-left:8px;">';inList=true;}
+      html+=`<div style="display:flex;gap:10px;padding:4px 0;font-size:13px;line-height:1.5;"><span style="color:var(--accent);flex-shrink:0;">▸</span><span>${trimmed.replace(/^[-•]\s*/,'')}</span></div>`;
+    } else {
+      if(inList){html+='</div>';inList=false;}
+      html+=`<div style="font-size:13px;line-height:1.7;color:var(--text);">${trimmed}</div>`;
+    }
+  });
+  if(inList)html+='</div>';
+  html+=`</div>`;
+  out.innerHTML=html;
+}
+
+function printReport(){
+  const content=document.getElementById('printable-report');
+  if(!content){alert('Generate a report first.');return;}
+  const w=window.open('','_blank');
+  w.document.write(`<html><head><title>MPP Weekly Report</title><style>body{font-family:sans-serif;padding:32px;max-width:800px;margin:0 auto;color:#111;}h1{font-size:24px;letter-spacing:2px;}div{margin-bottom:4px;}</style></head><body>${content.innerHTML}</body></html>`);
+  w.document.close();w.print();
+}
+
+function copyReportText(){
+  const content=document.getElementById('printable-report');
+  if(!content){alert('Generate a report first.');return;}
+  navigator.clipboard.writeText(content.innerText).then(()=>alert('Report copied!')).catch(()=>{});
+}
+
+// ═══════════════════════════════════════
+// WIRE UP NEW TABS IN showTab
+// ═══════════════════════════════════════
+const _origShowTab=showTab;
+// Patch showTab to handle new panels
+function showTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='settings') populateSettings();
+  if(name==='scan') populateScanDropdowns();
+  if(name==='keywords') renderKeywords();
+  if(name==='dashboard') renderDashboard();
+  if(name==='competitors') renderCompetitors();
+  if(name==='generator') populateGeneratorDropdowns();
+  if(name==='adcopy') renderAdCopyTab();
+  if(name==='googleads') renderGadsTab();
+  if(name==='territory') renderTerritoryMap();
+  if(name==='reviews') populateReviewTab();
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+load();
+updateLastRun();
+renderDashboard();
+populateScanDropdowns();
+populateGeneratorDropdowns();
+if(state.keywords&&state.keywords.length)renderKeywords();
+</script>
+</body>
+</html>
